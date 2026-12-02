@@ -2,6 +2,9 @@
 images/local/
 reports/
 
+# --- Private working documents, not published ---
+review/
+
 # --- Python ---
 __pycache__/
 *.py[cod]
