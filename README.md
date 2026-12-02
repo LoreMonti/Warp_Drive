@@ -427,7 +427,7 @@ The giveaway is $\tilde\Delta/72.5 = 1.4 \times 10^{-34}$ m, which needs
 $\tilde\Delta \approx 10^{-32}$ m. The arXiv history explains it: versions
 1 to 4 of the paper (May and June 1999) use $\alpha = 10^{34}$ and
 $\tilde R = \tilde\Delta = 10^{-32}$ m throughout, with energies of a few
-milligrams; version 5, "error in calculation corrected", moves eq. (7) to the
+grams ($-3.4 \times 10^{-3}$ kg); version 5, "error in calculation corrected", moves eq. (7) to the
 femtometre configuration and recomputes the energies, but keeps the curvature
 radius, "about ten Planck lengths", and the quantum-inequality numbers of the
 earlier one. Krasnikov (2003) remarks in a footnote that the profile violates
