@@ -17,6 +17,16 @@ Every open section starts with a literature check: a result is only worth
 pursuing once the full texts of the closest papers show it is not already
 known.
 
+## Next
+
+- [ ] **First thing to do on resuming:** recompute the energy of versions 1 to 4
+  of the 1999 paper. The README (the arXiv-history paragraph in the section on
+  the 1999 checks) now says "grams ($-3.4 \times 10^{-3}$ kg)" where it used to
+  say "milligrams"; the edit was committed without redoing the calculation.
+  Recompute it from $\alpha = 10^{34}$ and $\tilde R = \tilde\Delta = 10^{-32}$ m
+  with the code, compare it with the figure the paper gives, and fix the README
+  and the tests if the number is wrong.
+
 ## Done
 
 - [x] **Alcubierre metric** — shape function $f(r_s)$, shift $\beta = v_s f$,
