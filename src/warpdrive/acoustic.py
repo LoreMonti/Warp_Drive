@@ -8,8 +8,9 @@
 #
 # Rays ignore the conformal factor and follow the geodesics of the
 # optical metric dsigma^2 = (dr^2 + r^2 dphi^2) / c_s^2, whose length is
-# the travel time. Waves do not: in 2+1 a scalar is not conformally
-# invariant, and (n / c_s) enters the wave equation.
+# the travel time. Waves do not: a minimally coupled scalar is conformally
+# invariant only in 1+1, and in 2+1 the factor n / c_s enters the wave
+# equation.
 #
 # This is the tool section 5 needs for an acoustic pocket. It is first
 # checked on a published experiment: Viermann et al., Nature 611, 260
@@ -250,7 +251,7 @@ class AcousticPocket:
 
     primes in s. The density enters through q: the conformal factor
     n / c_s of the 2+1 acoustic metric, which does not drop out of the
-    wave equation as it would in 3+1 for a conformal field.
+    wave equation of a minimally coupled scalar (it does only in 1+1).
 
     Parameters
     ----------
