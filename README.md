@@ -160,7 +160,9 @@ agree on both signs of the budget.
 
 For the 1999 paper the suite pins every number it prints, each against the
 configuration that actually produces it, and the factor $2 \times 10^{33}$ by
-which the printed parameters violate the quantum inequality. The curvature is
+which the printed parameters violate the quantum inequality. The energies of
+the first configuration are pinned with and without $B^3$, so a lost volume
+factor would show as grams instead of $10^{30}$ kg. The curvature is
 derived symbolically from the Christoffel symbols and checked against two
 closed forms, and the quantum-inequality margin against its $\tilde\Delta^2$
 scaling at fixed $\alpha$; the search over moving observers is checked on a
@@ -417,7 +419,7 @@ different configurations**, both with a 100 m pocket:
 
 | | eq. (7): $\alpha = 10^{17}$, $\tilde R = \tilde\Delta = 10^{-15}$ m | the check: $\alpha = 10^{34}$, $\tilde R = \tilde\Delta = 10^{-32}$ m |
 | :--- | :--- | :--- |
-| net energies | $-1.38$, $+4.87 \times 10^{30}$ kg, the paper's eqs. (15), (16) | $-1.33$, $+4.82 \times 10^{30}$ kg |
+| net energies | $-1.38$, $+4.87 \times 10^{30}$ kg, the paper's eqs. (15), (16) | $-1.38$, $+4.87 \times 10^{30}$ kg |
 | curvature radius | $\tilde\Delta/43.4$ | $\tilde\Delta/72.5$, the paper's eq. (20) |
 | peak density | $-2.37 \times 10^{59}$ kg/m³ | $-6.63 \times 10^{93}$ kg/m³, the paper's eq. (22) |
 | limit | $-1.18 \times 10^{26}$ kg/m³ | $-9.21 \times 10^{94}$ kg/m³, the paper's eq. (22) |
@@ -426,11 +428,15 @@ different configurations**, both with a 100 m pocket:
 The giveaway is $\tilde\Delta/72.5 = 1.4 \times 10^{-34}$ m, which needs
 $\tilde\Delta \approx 10^{-32}$ m. The arXiv history explains it: versions
 1 to 4 of the paper (May and June 1999) use $\alpha = 10^{34}$ and
-$\tilde R = \tilde\Delta = 10^{-32}$ m throughout, with energies of a few
-grams ($-3.4 \times 10^{-3}$ kg); version 5, "error in calculation corrected", moves eq. (7) to the
-femtometre configuration and recomputes the energies, but keeps the curvature
-radius, "about ten Planck lengths", and the quantum-inequality numbers of the
-earlier one. Krasnikov (2003) remarks in a footnote that the profile violates
+$\tilde R = \tilde\Delta = 10^{-32}$ m throughout, and print a negative energy of
+a few grams ($-3.4 \times 10^{-3}$ kg) where the table has $10^{30}$ kg. The
+difference is the volume factor $`\sqrt\gamma = B^3`$: their eq. (16)
+integrates the density with $r^2 dr$ alone, which gives
+$`-251\,\tilde\Delta = -3.38 \times 10^{-3}`$ kg here too, and eq. (15) of
+version 5 has the $B^3$. Version 5, "error in calculation corrected" (the
+comment does not name the error), also moves eq. (7) to the femtometre
+configuration, but keeps the curvature radius, "about ten Planck lengths", and
+the quantum-inequality numbers of the earlier one. Krasnikov (2003) remarks in a footnote that the profile violates
 the inequality; the size of the violation and its origin are, as far as we
 found, not documented. The conclusions survive, because at fixed
 proper pocket radius the energies barely depend on $\tilde\Delta$, as the floor

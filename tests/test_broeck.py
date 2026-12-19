@@ -485,6 +485,48 @@ def test_quantum_inequality_numbers_of_the_paper(checked):
     assert not checked.violated
 
 
+def test_energies_of_the_first_configuration_of_the_paper(paper):
+    """
+    alpha = 1e34 and R~ = D~ = 1e-32 m, the eq. (7) of arXiv versions 1-4,
+    also hide a 100 m pocket, so the energies are those of version 5.
+    """
+
+    first = _pocket(1.0e34, 1.0e-32)
+    budget = first.transition_energy_budget()
+
+    assert first.pocket_proper_radius() == pytest.approx(100.0)
+    assert budget.negative_mass == pytest.approx(-1.3802e30, rel=1e-4)
+    assert budget.positive_mass == pytest.approx(4.8655e30, rel=1e-4)
+
+    published = paper.transition_energy_budget()
+    assert budget.negative == pytest.approx(published.negative, rel=1e-9)
+    assert budget.positive == pytest.approx(published.positive, rel=1e-9)
+
+
+def test_grams_of_the_first_versions_are_a_missing_volume_factor():
+    """
+    Versions 1-4 print E_II,- = -2.5e2 D~ = -3.4e-3 kg and call the positive
+    part negligible. Their eq. (16) integrates the density with r^2 dr only;
+    eq. (15) of version 5 has sqrt(gamma) = B^3 as well.
+    """
+
+    thickness = 1.0e-32
+    first = _pocket(1.0e34, thickness)
+    n = 20000
+    step = thickness / n
+    r = thickness + (np.arange(n) + 0.5) * step
+    mass = (4.0 * math.pi * first.energy_density(r, 0.0, 0.0) * r ** 2
+            * step / C_LIGHT ** 2)
+    negative = np.minimum(mass, 0.0).sum()
+    positive = np.maximum(mass, 0.0).sum()
+
+    # c^2 / G turns the paper's lengths into kilograms.
+    assert negative * G / C_LIGHT ** 2 / thickness == pytest.approx(
+        -251.2, rel=1e-3)
+    assert negative == pytest.approx(-3.38e-3, rel=2e-3)
+    assert positive < 1e-60 * abs(negative)
+
+
 def test_printed_parameters_violate_the_inequality(paper):
     """
     With the alpha = 1e17, D~ = 1e-15 m of eq. (7), which give the paper's

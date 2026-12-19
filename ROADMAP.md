@@ -17,16 +17,6 @@ Every open section starts with a literature check: a result is only worth
 pursuing once the full texts of the closest papers show it is not already
 known.
 
-## Next
-
-- [ ] **First thing to do on resuming:** recompute the energy of versions 1 to 4
-  of the 1999 paper. The README (the arXiv-history paragraph in the section on
-  the 1999 checks) now says "grams ($-3.4 \times 10^{-3}$ kg)" where it used to
-  say "milligrams"; the edit was committed without redoing the calculation.
-  Recompute it from $\alpha = 10^{34}$ and $\tilde R = \tilde\Delta = 10^{-32}$ m
-  with the code, compare it with the figure the paper gives, and fix the README
-  and the tests if the number is wrong.
-
 ## Done
 
 - [x] **Alcubierre metric** — shape function $f(r_s)$, shift $\beta = v_s f$,
@@ -374,6 +364,10 @@ rounding width (`plot_energy_floor`).
       `quantum_inequality_check`, figure `plot_quantum_inequality`
 - [x] The same check for observers crossing the transition region at high
       speed, not only the Eulerian ones
+- [x] Recompute the energy of arXiv versions 1 to 4, printed as
+      $-3.4 \times 10^{-3}$ kg: with $\alpha = 10^{34}$ and
+      $\tilde R = \tilde\Delta = 10^{-32}$ m it is $-1.38 \times 10^{30}$ kg, and
+      the grams come from leaving out $`\sqrt\gamma = B^3`$
 
 What 3c found: every number of the paper is reproduced, but with two
 configurations. Its energies come from eq. (7), $\alpha = 10^{17}$ and
@@ -392,6 +386,8 @@ the profiles tried.
 Why the paper has two configurations: arXiv versions 1-4 use $\alpha = 10^{34}$,
 $10^{-32}$ m throughout; version 5 ("error in calculation corrected") changed
 eq. (7) and the energies but kept the curvature and quantum-inequality numbers.
+The energy integral of versions 1-4 (eq. 16) lacks the factor $B^3$ that version
+5 (eq. 15) has; without it the code returns the printed grams.
 Krasnikov (2003, footnote 8) notes the violation in one line; its size and
 origin appear undocumented. Checked in the full texts of Lobo-Visser,
 Bobrick-Martire, Warp Factory, Schuster et al., Alcubierre-Lobo, Finazzi et al.
@@ -423,6 +419,14 @@ negative energy only.
 quadrature: the peak position $(\alpha n)^{-1/(n-1)}$ gave away which $\alpha$
 the paper used. A discrepancy parked as "not used as a check" was worth chasing, and the
 revision history of a paper is part of its evidence.
+
+*Lesson:* the README first gave $-1.33$ and $+4.82 \times 10^{30}$ kg for the
+second configuration, where the code gives $-1.38$ and $+4.87$. They came from a
+one-off mpmath calculation with the sign change of the density misplaced (the
+net energy was right). Most likely the root finder stopped too early: the
+density there is about $10^{-68}$ in units of $\tilde\Delta$, below an absolute
+tolerance, and a new script fell into the same trap. Numbers in the README
+should come from the code and be pinned by a test.
 
 Write-up:
 
