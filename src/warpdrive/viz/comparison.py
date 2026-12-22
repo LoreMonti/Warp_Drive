@@ -617,3 +617,80 @@ def plot_acoustic_pocket(path, radius=20.0, n_steps=2000, healing=1.0):
 
     fig.tight_layout()
     return save(fig, path)
+
+
+def plot_acoustic_edge(path, n_steps=800):
+    """
+    How wide an edge the throat signature survives: intensity at 0.9 R~
+    of a B = 2 pocket, full Bogoliubov-de Gennes equations, in units
+    xi_out = c_out = 1, for a cubic edge (n = 3) and w in the upper half
+    of the band below the cutoff.
+
+    Left: two round trips after a flux is switched on, against the 10-90
+    width of the edge, for three sizes of the pocket. Right: for an edge
+    of 3.6 xi, against the length of the record mu_in T / h, from one
+    round trip on. A cavity without a throat is at 1; the dotted line is
+    the ray value (2 / pi) arcsin(1 / (0.9 B)) of a thin edge.
+    """
+
+    # local imports keep viz free of a hard dependency on the solver
+    from ..acoustic import BogoliubovPocket
+    from ..metrics.broeck import BroeckMetric
+
+    ratio, rho = 2.0, 0.9
+    band = np.linspace(0.125, 0.25, 12)
+    sizes = (20.0, 40.0, 80.0)
+    colours = plt.get_cmap("plasma")(np.linspace(0.2, 0.85, len(sizes)))
+    # w (3 - 2 w) = 0.9 and 0.1 are 0.608 apart
+    width = 0.608
+
+    def pocket(radius, thickness, nu):
+        metric = BroeckMetric(speed=10.0 * C_LIGHT,
+                              radius=20.0 * (radius + thickness),
+                              sigma=10.0, inner_radius=radius,
+                              thickness=thickness, alpha=ratio - 1.0,
+                              order=3)
+        return BogoliubovPocket(metric, 1.0, 1.0, nu, n_steps)
+
+    fig, (left, right) = dark_figure(1, 2, figsize=(13.0, 4.8))
+    edges = np.array([0.5, 1.5, 3.0, 4.5, 6.0, 8.0, 10.0, 13.0, 16.0])
+    for radius, colour in zip(sizes, colours):
+        trip = 2.0 * radius * ratio
+        for nu, style in ((1.0, "-"), (0.0, "--")):
+            seen = [pocket(radius, d, nu).filled_intensity(
+                        rho * radius, band, 2.0 * trip).mean()
+                    for d in edges]
+            left.plot(width * edges, seen, color=colour, lw=2.0, ls=style,
+                      label=f"R~ = {radius:g} xi" if nu else None)
+
+        # mu_in T / h = c_in^2 T / 2 pi in these units
+        times = trip * np.logspace(0.0, 1.0, 25)
+        filled = pocket(radius, 6.0, 1.0).filled_intensity(
+            rho * radius, band, times).mean(axis=-1)
+        right.semilogx(times / (2.0 * np.pi * ratio ** 2), filled,
+                       color=colour, lw=2.0, label=f"R~ = {radius:g} xi")
+
+    left.axvspan(0.0, 1.0, color=FG, alpha=0.08, lw=0)
+    left.text(0.15, 0.32, "uniform coupling needs\na trap above m c^2",
+              color=FG, fontsize=8)
+    left.set_xlim(0.0, width * edges[-1])
+    left.set_xlabel(r"width of the edge, 10-90%  [$\xi_\mathrm{out}$]")
+    left.set_ylabel("intensity at 0.9 R~ / incident")
+    left.set_title("Two round trips: a wide edge hides the throat\n"
+                   "(solid: uniform coupling, dashed: uniform density)",
+                   fontsize=10)
+    right.axvspan(1.8, 3.1, color=FG, alpha=0.12, lw=0)
+    right.text(1.85, 0.32, "published\nset-ups", color=FG, fontsize=8)
+    right.set_xlabel(r"length of the record, $\mu_\mathrm{in}T/h$")
+    right.set_title("Edge of 3.6 xi: a larger pocket shows it,\n"
+                    "in a longer record", fontsize=10)
+    ray = 2.0 / np.pi * np.arcsin(1.0 / (rho * ratio))
+    for axes in (left, right):
+        axes.axhline(1.0, color=FG, lw=0.8, ls=":")
+        axes.axhline(ray, color=FG, lw=0.8, ls=":")
+        axes.set_ylim(0.3, 1.04)
+        dark_axes(axes)
+        _legend(axes, loc="lower right")
+
+    fig.tight_layout()
+    return save(fig, path)

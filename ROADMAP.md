@@ -404,13 +404,13 @@ and Le et al.: none re-checks the numbers.
 - [x] The paper's claim that $n = 80$ maximises $r_c$:
       `curvature_radius_by_order`, figure `plot_curvature_bound`
 
-What it found: $E_\mathrm{tot} = (c^4/2G)\int(1 + A'^2)\,dl + (c^4/G)(P - b)$ for
+What it found: $`E_\mathrm{tot} = (c^4/2G)\int(1 + A'^2)\,dl + (c^4/G)(P - b)`$ for
 any static spherical pocket, so $E_\mathrm{tot} \ge (2c^4/G)(P - b)$ without the
 conformally flat assumption of 3b. A cone reaches it; rounding its corners to
 $r_\mathrm{min}$ costs a relative $`(L_1 + L_2)/3(P - b)`$, of order
-$r_\mathrm{min}^2/b\,P$, so the curvature bound is not what makes the paper's
+$`r_\mathrm{min}^2/b\,P`$, so the curvature bound is not what makes the paper's
 profile 13 times the floor. The quantum inequality holds at the corners only for
-$r_c \lt 35\,\ell_P$. $n = 80$ is the best order for $\alpha = 10^{34}$ (exactly
+$`r_c \lt 35\,\ell_P`$. $n = 80$ is the best order for $\alpha = 10^{34}$ (exactly
 84, 0.1% smoother) but not for the published $\alpha = 10^{17}$, where it is 44.
 Prior art: Krasnikov's pocket of 2003 is of this shape, built to minimise the
 negative energy only.
@@ -463,7 +463,7 @@ the warp horizon, and by how much?
 Literature:
 
 - [x] Finazzi, Liberati and Barceló (2009) and Coutant, Finazzi and Liberati
-      (2012): thermal flux at the centre at $T_H \gtrsim 10^{-2}\,T_P$ for
+      (2012): thermal flux at the centre at $`T_H \gtrsim 10^{-2}\,T_P`$ for
       walls thin enough for the quantum inequalities, in 1+1 only; Van Den
       Broeck cited for its energies only
 - [x] Hiscock (1997): the 2D stress-energy diverges above $c$; no pocket
@@ -535,7 +535,7 @@ until the trapped modes tunnel in, and none at all at the centre.
 
 ## 5. An acoustic Van Den Broeck bubble
 
-**Done up to 5c**, except mode conversion and the flow. The question, reframed by
+**Done up to 5c**, except the flow. The question, reframed by
 section 4: the pocket does not filter a
 stationary flux, it is a cavity. Does an acoustic pocket, a region of slow
 sound behind a throat, leave a measurable Fabry–Pérot comb in the
@@ -596,8 +596,14 @@ density–density correlation spectrum of a Bose–Einstein condensate?
 - [x] Bogoliubov dispersion in a local-index approximation (`healing=`):
       the same resonances, shifted up; comb contrast after two round trips
       2.2 -> 2.6; darker edge 0.67 -> 0.77. Conclusions unchanged
-- [ ] Mode conversion of the full Bogoliubov–de Gennes equations at a sharp
-      edge
+- [x] Mode conversion of the full Bogoliubov–de Gennes equations at a sharp
+      edge: `acoustic.BogoliubovPocket`, checked against a plane step and the
+      correction of Mayoral, Fabbri and Rinaldi (2011). The local index holds:
+      comb contrast 2.61 -> 2.63, darker edge 0.77 -> 0.75
+- [x] The width of the edge, figure `plot_acoustic_edge`: at $`3.6\,\xi`$ the
+      comb survives but the darker edge fades to 0.94 for a pocket of
+      $`20\,\xi`$; it returns to 0.66 at $`40\,\xi`$, which needs
+      $`\mu_\mathrm{in}T/h \simeq 13`$
 - [ ] The transonic flow that makes a horizon, and the full density–density
       correlation function with and without the pocket
 
@@ -608,6 +614,12 @@ dropped by a factor of four. A pessimistic order-of-magnitude estimate
 deserved the same scrutiny as an optimistic one. The same calculation also
 showed the comb is not specific to the geometry: comparing with a control
 without a throat is what isolated the real signature.
+
+*Lesson:* the mode conversion that looked like the weak point changed almost
+nothing; the edge itself was the weak point. A polynomial of order 80 across
+one healing length is $`0.04\,\xi`$ wide, which no trap can make, and the throat
+signature depended on it. Translating a profile into the potential it needs
+should come before computing with it.
 
 5d — Optional, only if 5c holds:
 

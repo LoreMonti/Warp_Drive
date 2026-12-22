@@ -171,7 +171,7 @@ The areal form of the energy is checked against the quadrature on three
 pockets; the rounded cone must sit above the floor by exactly its closed-form
 excess, which scales as $r_\mathrm{min}^2$, reach the requested curvature radius
 at *both* corners, cost less than every polynomial with the same curvature
-radius, and cross the quantum inequality at $35\,\ell_P$ with a margin going as
+radius, and cross the quantum inequality at $`35\,\ell_P`$ with a margin going as
 $r_c^2$.
 The wave solver is checked against mpmath for the Riccati–Bessel functions, on
 flat space ($a = 1$, $c = 0$, $\Gamma = 1$), on flux conservation
@@ -510,7 +510,7 @@ r_c \;\le\; \sqrt{\frac{3}{8\pi}}\;\frac{\ell_P}{\beta^2} \approx 35\,\ell_P \qq
 
 This is why the check of the 1999 paper passes only in a narrow window near the
 Planck length. It is the same reasoning by which Pfenning and Ford bound the
-shift wall to about $10^2\,\ell_P$, applied to the pocket.
+shift wall to about $`10^2\,\ell_P`$, applied to the pocket.
 
 Finally, the paper says $n = 80$ is the order that maximises $r_c$. It is, to
 0.1%, for $\alpha = 10^{34}$, the configuration of its first four arXiv
@@ -678,6 +678,24 @@ round trips):
 | intensity at $`0.9\,\tilde R`$, $\nu = 1$ | 0.77 | 0.75 |
 | comb contrast, uniform density ($\nu = 0$) | 2.14 | 2.10 |
 | intensity at $`0.9\,\tilde R`$, $\nu = 0$ | 0.81 | 0.79 |
+
+**How sharp the edge must be.** That edge is only $`0.04\,\xi`$ wide (10 to 90%).
+With a uniform coupling the trap would have to hold a density step of that
+width with a potential of about $`1600\,mc_\mathrm{out}^2`$, and with a uniform
+density the coupling would have to change over a few tens of nanometres. With a
+cubic edge $`3.6\,\xi`$ wide, which costs $`0.08\,mc_\mathrm{out}^2`$, the comb
+stays (contrast 2.1 after two round trips) but the throat fades: at
+$`0.9\,\tilde R`$ the pocket of $`20\,\xi`$ used above is back to 0.94 of the
+outside intensity. What matters is the size of the pocket against its edge.
+At $`\tilde R = 40\,\xi`$ the same edge gives 0.66, and at $`80\,\xi`$ 0.53,
+approaching the ray value $`(2/\pi)\arcsin(1/0.9B) = 0.38`$. The price is time,
+since a round trip grows with the pocket: two of them at $`40\,\xi`$ take
+$`\mu_\mathrm{in}T/h \simeq 13`$, about seven times what published set-ups give
+with $B = 2$, and $`40\,\xi`$ is about 55 µm, twice the radius of the disc of
+Viermann et al. So the comb is short of present experiments by a factor of 2 to
+3, the signature of the throat by a factor of about 7.
+
+![The darker edge against the width of the transition and the length of the record](images/readme/acoustic_edge.png)
 
 What is left out: the transonic flow that would make a
 horizon (a comb needs only a stationary source of phonons), and the full
@@ -912,6 +930,9 @@ where the wave regime of the cavity is natural, lives in
   black hole*, Nature **569**, 688 (2019)
 - C. Viermann et al., *Quantum field simulator for dynamics in curved
   spacetime*, Nature **611**, 260 (2022)
+- C. Mayoral, A. Fabbri & M. Rinaldi, *Step-like discontinuities in
+  Bose–Einstein condensates and Hawking radiation: dispersion effects*,
+  Phys. Rev. D **83**, 124047 (2011)
 - S. Vaidya & M. Kruczenski, *Acoustic black holes, white holes, and wormholes
   in Bose–Einstein condensates in two dimensions*, arXiv:2412.02727 (2024)
 - R. F. Rosato, S. Biswas & S. Chakraborty, *Greybody factors, reflectionless

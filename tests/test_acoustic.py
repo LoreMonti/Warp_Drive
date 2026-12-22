@@ -490,3 +490,26 @@ def test_mode_conversion_leaves_the_sharp_pocket_unchanged(nu, comb, edge):
 def test_bogoliubov_pocket_needs_a_healing_length():
     with pytest.raises(ValueError):
         BogoliubovPocket(_bubble(20.0, 1.0, 2.0), 1.0, None)
+
+
+def test_throat_signature_needs_a_pocket_wide_against_its_edge():
+    """
+    With an edge of 3.6 xi (cubic, D~ = 6) the darker edge of a pocket of
+    20 xi is nearly gone after two round trips; doubling the pocket brings
+    it back, and a cavity of the same size without a throat has none.
+    """
+
+    omegas = np.linspace(0.125, 0.25, 12)
+
+    def edge(radius, thickness, nu=1.0):
+        pocket = BogoliubovPocket(_bubble(radius, thickness, 2.0, order=3),
+                                  1.0, 1.0, nu, 1000)
+        trip = 2.0 * pocket.inner / pocket.c_in
+        return pocket.filled_intensity(0.9 * radius, omegas,
+                                       2.0 * trip).mean()
+
+    assert edge(20.0, 6.0) == pytest.approx(0.936, abs=0.005)
+    assert edge(20.0, 6.0, 0.0) == pytest.approx(0.922, abs=0.005)
+    assert edge(40.0, 6.0) == pytest.approx(0.662, abs=0.01)
+    assert edge(40.0, 6.0, 0.0) == pytest.approx(0.629, abs=0.01)
+    assert edge(40.0, 120.0) > 0.98
