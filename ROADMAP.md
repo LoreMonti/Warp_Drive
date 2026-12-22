@@ -624,10 +624,22 @@ one healing length is $`0.04\,\xi`$ wide, which no trap can make, and the throat
 signature depended on it. Translating a profile into the potential it needs
 should come before computing with it.
 
-5d — Optional, only if 5c holds:
+5d — The inverse problem, from noisy spectra to the pocket:
 
-- [ ] Simulation-based inference of $\kappa$, $A_\mathrm{min}$ and $P$ from
-      noisy correlation spectra, with normalising flows on the forward model
+- [x] Likelihood of averaged periodograms, Fisher information and a weighted
+      least-squares fit: `inference.PocketExperiment`. The fit reaches the bound,
+      $`0.38\,\xi`$ on a throat of $`45.9\,\xi`$ with 1000 runs
+- [x] Machine learning considered and dropped: the plan was simulation-based
+      inference with normalising flows, but the likelihood is known, there are
+      four parameters and a model takes 0.02 s, so it could at best equal the fit
+- [x] The shape of the edge, figure `plot_pocket_inference`: the spectra cannot
+      tell it, and it moves the throat by up to $`2\,\xi`$
+- [ ] $\kappa$ is not a parameter of a pocket at rest: it needs the transonic flow
+
+*Lesson:* the first error bounds changed with the step of the numerical
+derivatives. The cause was not the inference but the forward model of 5c, which
+jumped where a mode grazes the edge. Asking how much information a signal
+carries is a stricter test of a model than plotting it.
 
 Write-up:
 

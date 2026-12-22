@@ -102,6 +102,7 @@ Warp_Drive/
 │   ├── geodesics.py           # null rays: the sky from the bubble
 │   ├── waves.py               # scalar waves: the pocket as a cavity behind the throat
 │   ├── acoustic.py            # phonons in a 2D condensate: the Viermann disc and the acoustic pocket
+│   ├── inference.py           # the inverse problem: pocket and throat from noisy spectra
 │   ├── metrics/
 │   │   ├── base.py            # WarpMetric: the 3+1 interface
 │   │   ├── alcubierre.py      # the 1994 metric
@@ -198,6 +199,12 @@ evanescent wave grows by $e^{100}$ across the edge, on a plane step matched
 separately in the tests, on the dispersive correction published by Mayoral,
 Fabbri and Rinaldi (2011), and on the hydrodynamic limit $\xi \to 0$, which pins
 the weights $n$ and the term $2c_s^2\sigma$.
+For `inference.py` the Fisher information is checked against the curvature of the
+likelihood, coded separately, the noise against its law, and the fit both
+without noise, where it must return the pocket, and with it, where its errors
+and its misfit must be the chi-squared variables theory predicts. One test pins
+a limit: data from another shape of the edge are fitted perfectly, with the
+wrong throat.
 
 ### Where the physics comes from
 
@@ -703,6 +710,47 @@ Viermann et al. So the comb is short of present experiments by a factor of 2 to
 
 ![The darker edge against the width of the transition and the length of the record](images/readme/acoustic_edge.png)
 
+**Reading the pocket from its spectra.** The inverse problem: given noisy
+spectra, find $B$, $\tilde R$, the thickness $\tilde\Delta$ of the edge and, from
+them, the throat. A periodogram averaged over $N$ runs follows a Gamma
+distribution around its mean $S_j$, so the likelihood is known, and with it the
+smallest error any unbiased method can reach:
+
+```math
+-\ln L = N\sum_j\left[\ln S_j + \frac{y_j}{S_j}\right], \qquad F_{ab} = N\sum_j \frac{\partial\ln S_j}{\partial\theta_a}\frac{\partial\ln S_j}{\partial\theta_b}, \qquad \sigma_a \ge \sqrt{(F^{-1})_{aa}}
+```
+
+`inference.PocketExperiment` computes both and fits by weighted least squares.
+For $B = 2$, $`\tilde R = 40\,\xi`$, the edge $`3.6\,\xi`$ wide, records of two round
+trips and a detection noise of a tenth of the incident intensity, 64 simulated
+experiments give:
+
+| data | runs | smallest error on the throat | error of the fit |
+| :--- | :--- | :--- | :--- |
+| comb | 1000 | 0.55 ξ | 0.53 ξ |
+| comb and three radii | 1000 | 0.38 ξ | 0.37 ξ |
+| comb and three radii | 5000 | 0.17 ξ | 0.16 ξ |
+
+on a throat of $`45.9\,\xi`$, where the pocket without one would have $`80\,\xi`$. The
+fit is already as good as any method can be, which is why there is no machine
+learning here: neural inference earns its place when the likelihood cannot be
+written or the model is slow, and neither is true. What the fit does need is a
+grid of starting points, since every way of matching the resonances is a
+minimum.
+
+The real limit is the model. An edge of a different shape, the same width but
+another order of the polynomial, is fitted perfectly by the wrong shape (misfit
+below 0.5 for 40 degrees of freedom), and the throat comes out up to $`2\,\xi`$
+off, about five times the error for 1000 runs. An extra parameter for the shape
+would not help, because the data do not constrain it. So the spectra establish that there is a
+throat, and measure $B$ to 1% and the throat to about 4%, but more runs do not
+improve on that unless the profile of the condensate is measured independently.
+Albuquerque, Völkel, Kokkotas and Bezerra (2023, 2024) meet the same
+non-uniqueness when they reconstruct the potential of an analogue vortex from
+its resonances.
+
+![Error on the throat against the number of runs, and the throat found for each assumed shape of the edge](images/readme/acoustic_inference.png)
+
 What is left out: the transonic flow that would make a
 horizon (a comb needs only a stationary source of phonons), and the full
 density–density correlation function.
@@ -912,9 +960,8 @@ longer faster than light.
 
 ## Roadmap
 
-The next step, an acoustic analogue of the pocket in a Bose–Einstein condensate,
-where the wave regime of the cavity is natural, lives in
-**[ROADMAP.md](ROADMAP.md)**.
+What is done and what is open, first of all the transonic flow that would give the
+acoustic pocket a horizon, is in **[ROADMAP.md](ROADMAP.md)**.
 
 ## References
 
@@ -939,6 +986,10 @@ where the wave regime of the cavity is natural, lives in
 - C. Mayoral, A. Fabbri & M. Rinaldi, *Step-like discontinuities in
   Bose–Einstein condensates and Hawking radiation: dispersion effects*,
   Phys. Rev. D **83**, 124047 (2011)
+- S. Albuquerque, S. H. Völkel, K. D. Kokkotas & V. B. Bezerra, *Inverse problem
+  of analog gravity systems*, Phys. Rev. D **108**, 124053 (2023), and *II:
+  Rotation and energy-dependent boundary conditions*, Phys. Rev. D **110**,
+  064084 (2024)
 - S. Vaidya & M. Kruczenski, *Acoustic black holes, white holes, and wormholes
   in Bose–Einstein condensates in two dimensions*, arXiv:2412.02727 (2024)
 - R. F. Rosato, S. Biswas & S. Chakraborty, *Greybody factors, reflectionless

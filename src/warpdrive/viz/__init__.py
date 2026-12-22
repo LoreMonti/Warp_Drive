@@ -3,6 +3,7 @@ from .animation import animate_flyby
 from .comparison import (
     plot_acoustic_edge,
     plot_acoustic_pocket,
+    plot_pocket_inference,
     plot_curvature_bound,
     plot_energy_floor,
     plot_pocket_cavity,
@@ -34,6 +35,7 @@ __all__ = [
     "plot_pocket_cavity",
     "plot_acoustic_edge",
     "plot_acoustic_pocket",
+    "plot_pocket_inference",
     "plot_curvature_bound",
     "plot_quantum_inequality",
     "plot_sky",

@@ -694,3 +694,72 @@ def plot_acoustic_edge(path, n_steps=800):
 
     fig.tight_layout()
     return save(fig, path)
+
+
+def plot_pocket_inference(path):
+    """
+    What averaged spectra say about the throat of a pocket with B = 2,
+    R~ = 40 and an edge 3.65 wide (10-90%), in units of xi_out, for
+    records of two round trips.
+
+    Left: smallest standard error on the throat against the number of
+    runs, from the comb alone and with spectra at three radii. Right:
+    the throat found in noiseless data of three shapes of the edge, for
+    the shape the fit assumes, with the error for 1000 runs; the dashed
+    lines are the true values. Every fit is perfect within the noise.
+    """
+
+    # local imports keep viz free of a hard dependency on the solver
+    from ..inference import PocketExperiment
+
+    radii, orders = (20.0, 30.0, 36.0), (3, 4, 5, 7, 10)
+
+    def thickness(order):
+        w = np.linspace(0.0, 1.0, 20001)
+        rise = order * w ** (order - 1) - (order - 1) * w ** order
+        return 3.65 / (w[np.argmax(rise > 0.9)] - w[np.argmax(rise > 0.1)])
+
+    fig, (left, right) = dark_figure(1, 2, figsize=(13.0, 4.8))
+    truth = np.array([2.0, 40.0, thickness(3), 0.0])
+    runs = np.logspace(1.7, 4.3, 30)
+    for where, name, colour in (((), "comb alone", TRACER),
+                                (radii, "comb and edge", ACCENT)):
+        error = PocketExperiment(320.0, where, runs=1).bounds(truth)[1]
+        left.loglog(runs, error / np.sqrt(runs), color=colour, lw=2.0,
+                    label=name)
+    left.axhline(2.0, color=FG, lw=1.0, ls="--")
+    left.text(runs[-1], 2.1, "spread over the shape of the edge",
+              color=FG, fontsize=8, ha="right")
+    left.set_xlabel("number of runs averaged, N")
+    left.set_ylabel(r"error on the throat  [$\xi_\mathrm{out}$]")
+    left.set_title("Smallest error of any unbiased method", fontsize=10)
+
+    colours = plt.get_cmap("plasma")(np.linspace(0.2, 0.85, 3))
+    for shift, true_order, colour in zip((-0.12, 0.0, 0.12), (3, 5, 10),
+                                         colours):
+        source = PocketExperiment(320.0, radii, order=true_order)
+        actual = np.array([2.0, 40.0, thickness(true_order), 0.0])
+        data = source.spectra(actual)
+        found, errors = [], []
+        for order in orders:
+            model = PocketExperiment(320.0, radii, order=order)
+            fit = model.fit(data, model.scan([(2.0, 40.0,
+                                               thickness(order))]))
+            found.append(fit.throat)
+            errors.append(model.bounds(fit.parameters)[1])
+        right.axhline(source.throat(actual), color=colour, lw=1.0, ls="--")
+        right.errorbar(np.arange(len(orders)) + shift, found, errors,
+                       color=colour, fmt="o", ms=5, capsize=3,
+                       label=f"true edge of order {true_order}")
+    right.set_xticks(range(len(orders)), [str(n) for n in orders])
+    right.set_xlabel("order of the edge assumed by the fit")
+    right.set_ylabel(r"throat found  [$\xi_\mathrm{out}$]")
+    right.set_title("The throat depends on the assumed shape,\n"
+                    "and no fit reveals the wrong one", fontsize=10)
+    for axes in (left, right):
+        dark_axes(axes)
+    _legend(left, loc="lower left")
+    _legend(right, loc="upper left")
+
+    fig.tight_layout()
+    return save(fig, path)

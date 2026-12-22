@@ -41,6 +41,7 @@ from warpdrive.viz import (                                   # noqa: E402
     plot_energy_density,
     plot_acoustic_edge,
     plot_acoustic_pocket,
+    plot_pocket_inference,
     plot_curvature_bound,
     plot_energy_floor,
     plot_pocket_cavity,
@@ -106,6 +107,7 @@ def main(argv=None):
     paths.append(plot_pocket_cavity(broeck, target("broeck_cavity.png")))
     paths.append(plot_acoustic_pocket(target("acoustic_pocket.png")))
     paths.append(plot_acoustic_edge(target("acoustic_edge.png")))
+    paths.append(plot_pocket_inference(target("acoustic_inference.png")))
 
     # neck scan at v_s = c, 100 m pocket, wall of 1e2 Planck lengths
     necks = np.logspace(np.log10(3.0e-15), np.log10(100.0), 60)
