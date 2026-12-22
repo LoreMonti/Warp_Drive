@@ -214,14 +214,26 @@ class PocketWaves:
 
     def round_trip(self, ells, ks):
         """
-        Time for mode l to cross the flat pocket from its edge to its
-        inner turning point (l + 1/2) / k and back [s].
+        Time for mode l to cross the flat pocket and come back [s]: the
+        energy it stores over the flux it carries. With u = hat j_l and
+        x = k P,
+
+            t = (4 / c) int_0^P u(k r)^2 dr
+              = (2 P / c) [u'^2 - u u' / x + (1 - l(l+1) / x^2) u^2].
+
+        For a ray it is the chord 2 sqrt(P^2 - (l + 1/2)^2 / k^2) / c,
+        which however drops to zero with infinite slope at l + 1/2 = k P:
+        modes grazing the edge would fill at once, and the pocket would
+        look lit near its edge.
         """
 
-        ells = np.asarray(ells, dtype=float)[:, None]
-        ks = np.asarray(ks, dtype=float)[None, :]
-        turning = np.minimum((ells + 0.5) / ks, self.pocket_radius)
-        return 2.0 * np.sqrt(self.pocket_radius ** 2 - turning ** 2) / C_LIGHT
+        ells = np.asarray(ells, dtype=int)
+        x = np.asarray(ks, dtype=float) * self.pocket_radius
+        j, _, dj, _ = riccati_bessel(int(ells.max()), x)
+        u, du = j[ells], dj[ells]
+        barrier = (ells * (ells + 1.0))[:, None] / x ** 2
+        return 2.0 * self.pocket_radius / C_LIGHT * (
+            du ** 2 - u * du / x + (1.0 - barrier) * u ** 2)
 
     def fill_time(self, ells, ks):
         """

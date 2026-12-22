@@ -180,7 +180,9 @@ $`|I|^2 = |O|^2 + 1`$, on the exact zero-frequency s-wave $u = A$, which
 pins the curvature term of the potential, on fourth-order convergence (a
 first-order solver would mean the jump of $B''$ at the pocket edge is sampled
 wrongly), on the Fabry–Pérot peak height against the single-pass transmission,
-and on the closed-cavity average of 1 for open and tunnelling modes alike.
+and on the closed-cavity average of 1 for open and tunnelling modes alike. The
+round trips of all the modes must add up to the volume of the pocket, and the
+lit fraction must fall all the way to its edge.
 The phonon rays of `acoustic.py` are checked against the arcsine law of the
 radial travel time, against a sympy derivation of the curvature of the
 optical metric from its Christoffel symbols, and on the conservation of
@@ -571,6 +573,15 @@ $\Gamma_\ell$ of what is missing, so mode $\ell$ fills in
 ```math
 \tau_\ell = \frac{t_\mathrm{rt}}{-\ln(1 - \Gamma_\ell)} \;\approx\; \frac{t_\mathrm{rt}}{\Gamma_\ell}
 ```
+
+The round trip is the energy the mode stores over the flux it carries. With
+$`u(x) = x\,j_\ell(x)`$ at $x = kP$, $P$ the proper radius of the pocket,
+
+```math
+t_\mathrm{rt} = \frac{2P}{c}\left[u'^2 - \frac{u\,u'}{x} + \left(1 - \frac{\ell(\ell + 1)}{x^2}\right)u^2\right]
+```
+
+which for short waves is the time a ray takes along its chord and back.
 
 At the centre only $\ell = 0$ reaches, it crosses the throat, and the crew is
 reached at once: the view from the centre of section 2 already showed every

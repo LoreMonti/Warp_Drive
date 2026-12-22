@@ -493,6 +493,10 @@ Code and tests:
       zero-frequency s-wave, fourth-order convergence, the Fabry–Pérot peak
       and the closed-cavity average
 - [x] Figure `plot_pocket_cavity`
+- [x] Round trip as stored energy over flux instead of the ray chord, as in 5c:
+      the chord made grazing modes fill at once and lit the pocket near its edge
+      (at $`0.9\,P`$ after two round trips, 0.0052 instead of 0.0006). The figure,
+      drawn at 30 and 60 m out of 110, is unchanged
 - [ ] Weight the filling with the Planck spectrum at $T_H$ and with the
       directional flux of the rear horizon, mapped through the sky of
       section 2

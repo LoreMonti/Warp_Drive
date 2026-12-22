@@ -169,3 +169,43 @@ def test_opaque_modes_fill_in_a_round_trip_over_the_transmission(waves,
     ratio = (waves.fill_time(ells, [k]) * gamma
              / waves.round_trip(ells, [k]))[0, 0]
     assert ratio == pytest.approx(1.0, rel=gamma)
+
+
+def test_round_trip_is_the_chord_of_the_flat_pocket(waves):
+    """Short waves: the ray chord 2 sqrt(P^2 - (l + 1/2)^2 / k^2) / c."""
+
+    ells, k = np.array([0, 60, 150]), 3.0
+    chord = 2.0 * np.sqrt(waves.pocket_radius ** 2
+                          - ((ells + 0.5) / k) ** 2) / C_LIGHT
+    np.testing.assert_allclose(waves.round_trip(ells, [k])[:, 0], chord,
+                               rtol=5e-3)
+
+
+def test_round_trips_add_up_to_the_volume_of_the_pocket(waves):
+    """
+    sum (2l + 1) j_l^2 = 1 at every point, so the round trips of all the
+    modes add up to 4 k^2 P^3 / 3c: pins every term and the prefactor.
+    """
+
+    k, radius = 0.3, waves.pocket_radius
+    ells = np.arange(90)
+    total = np.sum((2 * ells + 1) * waves.round_trip(ells, [k])[:, 0])
+    assert total == pytest.approx(4.0 * k ** 2 * radius ** 3 / 3.0 / C_LIGHT,
+                                  rel=1e-9)
+
+
+def test_pocket_does_not_light_up_near_its_edge(waves, pocket):
+    """
+    The lit fraction falls with distance from the centre up to the edge:
+    after a few round trips a grazing mode, which hardly crosses the
+    throat, is still dark. With the ray chord it filled at once.
+    """
+
+    _, throat = pocket.throat()
+    ks = np.linspace(0.2, 0.4, 12)
+    trip = 2.0 * waves.pocket_radius / C_LIGHT
+    seen = [waves.filled_intensity(x * waves.pocket_radius, ks,
+                                   2.0 * trip).mean()
+            for x in (0.6, 0.8, 0.9, 0.95)]
+    assert np.all(np.diff(seen) < 0.0)
+    assert seen[-1] < bright_fraction(0.95 * waves.pocket_radius, throat)
