@@ -352,23 +352,38 @@ class AcousticPocket:
 
     def round_trip(self, ms, omegas):
         """
-        Time to cross the pocket to the turning point and back [s]: the
-        chord m / k_B of the flat pocket, run at the group velocity
-        v_g = c (1 + k^2 xi^2 / 2) / sqrt(1 + k^2 xi^2 / 4), which is c
-        without dispersion.
+        Time for mode m to cross the pocket and come back [s]: the energy
+        it stores over the flux it carries. With x = k_B R~ and optical
+        distance s, by Lommel's integral,
+
+            t = 4 int hat j_m^2 ds
+              = (pi x^2 / w) [J_m'(x)^2 + (1 - m^2 / x^2) J_m(x)^2],
+
+        divided by the group velocity over c,
+        (1 + k^2 xi^2 / 2) / sqrt(1 + k^2 xi^2 / 4), with dispersion.
+
+        For a ray it is the chord 2 sqrt((R~/c_in)^2 - (m/w)^2), which
+        however drops to zero with infinite slope at m = k_B R~: a mode
+        grazing the edge would fill at once, and every spectrum would jump
+        as a mode crosses that line.
         """
 
-        ms = np.asarray(ms, dtype=float)[:, None]
+        ms = np.asarray(ms, dtype=int)
         inside, _ = self._effective(omegas)
-        inside = np.asarray(inside, dtype=float)[None, :]
-        edge = self.inner / self.c_in
-        turning = np.minimum(ms / inside, edge)
-        chord = 2.0 * np.sqrt(edge ** 2 - turning ** 2)
+        inside = np.atleast_1d(np.asarray(inside, dtype=float))
+        x = inside * self.inner / self.c_in
+        j, _, dj, _ = cylindrical_riccati(int(ms.max()), x)
+        # hat j = sqrt(pi x / 2) J: back to J and J'
+        scale = np.sqrt(0.5 * np.pi * x)
+        bessel = j[ms] / scale
+        slope = dj[ms] / scale - 0.5 * bessel / x
+        trip = np.pi * x ** 2 / inside * (
+            slope ** 2 + (1.0 - (ms[:, None] / x) ** 2) * bessel ** 2)
         if self.healing is None:
-            return chord
+            return trip
         k_xi = inside / self.c_in * self.healing * (1.0 + self.metric.alpha)
         group = (1.0 + 0.5 * k_xi ** 2) / np.sqrt(1.0 + 0.25 * k_xi ** 2)
-        return chord / group
+        return trip / group
 
     def _carry(self, ms, omegas, u, du):
         lam = (np.asarray(ms, dtype=float) ** 2)[:, None]
@@ -508,7 +523,6 @@ class AcousticPocket:
         j, _, _, _ = cylindrical_riccati(mmax, x)
         bessel2 = j ** 2 / (0.5 * np.pi * x)
         eps = np.where(ms == 0, 1.0, 2.0)[:, None]
-        # tau = 0 for modes turning outside the pocket: they fill at once
         if tau is None:
             tau = self.fill_time(ms, omegas)
         with np.errstate(over="ignore", invalid="ignore", divide="ignore"):

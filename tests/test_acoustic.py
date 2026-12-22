@@ -249,17 +249,46 @@ def test_throat_darkens_the_edge_of_the_pocket(sharp):
         == pytest.approx(1.0, abs=0.03)
 
 
-def test_round_trip_is_the_chord_of_the_flat_pocket(sharp):
+def test_round_trip_is_the_chord_of_the_flat_pocket():
     """
     A ray of angular momentum m / w crosses the flat pocket along a chord,
-    2 sqrt((R~/c_in)^2 - (m/w)^2) in optical length, i.e. in time.
+    2 sqrt((R~/c_in)^2 - (m/w)^2) in optical length, i.e. in time: the
+    limit of the stored energy over the flux for short waves.
     """
 
-    edge = sharp.inner / sharp.c_in
-    trip = sharp.round_trip([0, 3, 100], [0.2])[:, 0]
-    assert trip[0] == pytest.approx(2.0 * edge)
-    assert trip[1] == pytest.approx(2.0 * math.sqrt(edge ** 2 - 15.0 ** 2))
-    assert trip[2] == 0.0
+    pocket = AcousticPocket(_bubble(2000.0, 1.0, 2.0), 1.0, 1.0, 10)
+    edge = pocket.inner / pocket.c_in
+    ms = np.array([0, 200, 600])
+    np.testing.assert_allclose(pocket.round_trip(ms, [0.2])[:, 0],
+                               2.0 * np.sqrt(edge ** 2 - (ms / 0.2) ** 2),
+                               rtol=3e-3)
+
+
+def test_round_trips_add_up_to_the_area_of_the_pocket(sharp):
+    """
+    J_0^2 + 2 sum J_m^2 = 1 at every point, so the round trips of all the
+    modes add up to pi x^2 / w, x = w R~ / c_in: pins the prefactor.
+    """
+
+    trips = sharp.round_trip(np.arange(60), [0.2])[:, 0]
+    x = 0.2 * sharp.inner / sharp.c_in
+    assert trips[0] + 2.0 * trips[1:].sum() == pytest.approx(
+        math.pi * x ** 2 / 0.2, rel=1e-10)
+
+
+def test_grazing_modes_do_not_make_the_spectrum_jump(sharp):
+    """
+    At m = k R~ the ray chord vanishes with infinite slope; the round trip
+    of the wave, and the intensity near the edge, go through smoothly.
+    """
+
+    omegas = 8.0 * sharp.c_in / sharp.inner + np.linspace(-1e-3, 1e-3, 41)
+    trip = sharp.round_trip([8], omegas)[0]
+    seen = sharp.filled_intensity(18.0, omegas, 160.0)
+    assert trip.min() > 5.0
+    for curve in (trip, seen):
+        slopes = np.diff(curve)
+        assert slopes.max() - slopes.min() < 0.1 * np.abs(slopes).max()
 
 
 # --- Bogoliubov dispersion, local-index approximation ---
@@ -310,7 +339,7 @@ def test_dispersion_moves_the_comb_up_and_sharpens_it(sharp, dispersive):
     Below the cutoff the same three resonances survive, shifted up as
     k_B grows faster than w / c; the larger jump of k_B at the edge
     reflects more, so after two round trips the comb is sharper (2.2 ->
-    2.6). Behind the throat the edge darkens less, 0.67 -> 0.77, since
+    2.6). Behind the throat the edge darkens less, 0.64 -> 0.74, since
     more partial waves cross it, but still more than without a throat.
     """
 
@@ -338,7 +367,7 @@ def test_dispersion_moves_the_comb_up_and_sharpens_it(sharp, dispersive):
 
     band_w = np.linspace(0.125, 0.25, 20)
     edge = dispersive.filled_intensity(18.0, band_w, 2.0 * trip).mean()
-    assert edge == pytest.approx(0.77, abs=0.01)
+    assert edge == pytest.approx(0.74, abs=0.01)
 
 
 def test_dispersive_transmission_and_reflection_add_to_one(dispersive):
@@ -352,7 +381,8 @@ def test_dispersive_transmission_and_reflection_add_to_one(dispersive):
 def test_dispersive_round_trip_runs_at_the_group_velocity(dispersive):
     """
     v_g / c = (1 + k^2 xi^2 / 2) / sqrt(1 + k^2 xi^2 / 4), faster than
-    sound: the s-wave crosses the pocket in 2 R~ / v_g.
+    sound: a crossing is shorter by v_g / c than that of a wave of the same
+    length without dispersion.
     """
 
     w = 0.2
@@ -360,8 +390,11 @@ def test_dispersive_round_trip_runs_at_the_group_velocity(dispersive):
     k = dispersive.bogoliubov_wavenumber(w, dispersive.c_in, xi_in)
     group = dispersive.c_in * (1.0 + 0.5 * (k * xi_in) ** 2) / math.sqrt(
         1.0 + 0.25 * (k * xi_in) ** 2)
-    assert dispersive.round_trip([0], [w])[0, 0] == pytest.approx(
-        2.0 * dispersive.inner / group, rel=1e-12)
+    # the same wavelength without dispersion has w = c k
+    plain = AcousticPocket(dispersive.metric, 1.0, 1.0, 10)
+    np.testing.assert_allclose(
+        dispersive.round_trip([0, 5], [w]) * group / dispersive.c_in,
+        plain.round_trip([0, 5], [dispersive.c_in * k]), rtol=1e-12)
 
 
 # --- Full Bogoliubov-de Gennes equations at the edge ---
@@ -460,12 +493,12 @@ def test_bogoliubov_reduces_to_hydrodynamics(nu):
                                rtol=2e-3)
 
 
-@pytest.mark.parametrize("nu, comb, edge", [(1.0, 2.63, 0.746),
-                                            (0.0, 2.10, 0.789)])
+@pytest.mark.parametrize("nu, comb, edge", [(1.0, 2.63, 0.717),
+                                            (0.0, 2.10, 0.767)])
 def test_mode_conversion_leaves_the_sharp_pocket_unchanged(nu, comb, edge):
     """
     The comb and the darker edge of a B = 2 pocket after two round trips,
-    against the local-index values 2.61, 0.768 and 2.14, 0.807.
+    against the local-index values 2.61, 0.741 and 2.14, 0.787.
     """
 
     metric = _bubble(20.0, 1.0, 2.0)
@@ -508,8 +541,8 @@ def test_throat_signature_needs_a_pocket_wide_against_its_edge():
         return pocket.filled_intensity(0.9 * radius, omegas,
                                        2.0 * trip).mean()
 
-    assert edge(20.0, 6.0) == pytest.approx(0.936, abs=0.005)
-    assert edge(20.0, 6.0, 0.0) == pytest.approx(0.922, abs=0.005)
-    assert edge(40.0, 6.0) == pytest.approx(0.662, abs=0.01)
-    assert edge(40.0, 6.0, 0.0) == pytest.approx(0.629, abs=0.01)
+    assert edge(20.0, 6.0) == pytest.approx(0.928, abs=0.005)
+    assert edge(20.0, 6.0, 0.0) == pytest.approx(0.919, abs=0.005)
+    assert edge(40.0, 6.0) == pytest.approx(0.641, abs=0.01)
+    assert edge(40.0, 6.0, 0.0) == pytest.approx(0.609, abs=0.01)
     assert edge(40.0, 120.0) > 0.98

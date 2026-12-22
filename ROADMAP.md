@@ -590,20 +590,23 @@ density–density correlation spectrum of a Bose–Einstein condensate?
       contrast 2.2 after two for $B = 2$; requirement revised to
       $`\mu_\mathrm{in}T/h \gtrsim 6`$
 - [x] The throat signature: the comb is generic to any slow-sound region, but
-      behind a throat the edge of the pocket stays darker (0.67 at
+      behind a throat the edge of the pocket stays darker (0.64 at
       $`0.9\,\tilde R`$ after two round trips) while trapped modes tunnel in
 - [x] Figure `plot_acoustic_pocket`
 - [x] Bogoliubov dispersion in a local-index approximation (`healing=`):
       the same resonances, shifted up; comb contrast after two round trips
-      2.2 -> 2.6; darker edge 0.67 -> 0.77. Conclusions unchanged
+      2.2 -> 2.6; darker edge 0.64 -> 0.74. Conclusions unchanged
 - [x] Mode conversion of the full Bogoliubov–de Gennes equations at a sharp
       edge: `acoustic.BogoliubovPocket`, checked against a plane step and the
       correction of Mayoral, Fabbri and Rinaldi (2011). The local index holds:
-      comb contrast 2.61 -> 2.63, darker edge 0.77 -> 0.75
+      comb contrast 2.61 -> 2.63, darker edge 0.74 -> 0.72
 - [x] The width of the edge, figure `plot_acoustic_edge`: at $`3.6\,\xi`$ the
-      comb survives but the darker edge fades to 0.94 for a pocket of
-      $`20\,\xi`$; it returns to 0.66 at $`40\,\xi`$, which needs
+      comb survives but the darker edge fades to 0.93 for a pocket of
+      $`20\,\xi`$; it returns to 0.64 at $`40\,\xi`$, which needs
       $`\mu_\mathrm{in}T/h \simeq 13`$
+- [x] Round trip of a mode as stored energy over flux instead of the ray chord,
+      which vanished abruptly for modes grazing the edge; found while fitting
+      the spectra (5d), it moves the edge intensities by at most 0.04
 - [ ] The transonic flow that makes a horizon, and the full density–density
       correlation function with and without the pocket
 

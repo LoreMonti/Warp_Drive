@@ -186,7 +186,9 @@ optical metric from its Christoffel symbols, and on the conservation of
 frequency and angular momentum. The acoustic pocket is checked on the exact
 zero-frequency solution $u = \sqrt q$ for both density laws, which pins the
 conformal term, on the transmission $`1 - ((B-1)/(B+1))^2`$ of a sharp edge, on
-the Fabry–Pérot contrast of the comb, on the flat chord of the round trip, and
+the Fabry–Pérot contrast of the comb, on the round trips of all the modes adding
+up to the area of the pocket and tending to the ray chord, on the absence of
+jumps where a mode grazes the edge, and
 on the darker edge behind a throat against a smooth cavity without one. The
 Bogoliubov option is checked on the limits $\omega/c$ and $`\sqrt{2\omega/c\xi}`$ of
 $k_B$, on flux conservation with $`K = c\,k_B`$ on each side, on the group
@@ -639,12 +641,16 @@ two, 3.8 after five, against 5.0 for an infinite record; the contrast grows with
 leaving fewer resonances below the cutoff. Second, **the comb is not specific
 to the Van Den Broeck geometry**: a slow-sound region with a smooth edge and no
 throat has one too. Third, what is specific is the throat seen off centre: at
-$`0.9\,\tilde R`$ a pocket behind a throat holds 0.77 of the outside intensity
-after two round trips and 0.86 after five, recovering only as the trapped
+$`0.9\,\tilde R`$ a pocket behind a throat holds 0.74 of the outside intensity
+after two round trips and 0.85 after five, recovering only as the trapped
 modes with $m \gt \omega A_\mathrm{min}$ tunnel in, while a cavity without a
 throat is full at once. The deficit is far smaller than the ray value, because
 here $\Xi \sim 1$: the wave regime that a gravitational pocket within the
-quantum inequalities never reaches.
+quantum inequalities never reaches. The filling of each mode is counted in round
+trips lasting the energy it stores over the flux it carries,
+$`t_m = (\pi x^2/\omega)[J_m'^2 + (1 - m^2/x^2)J_m^2]`$ at $`x = k\tilde R`$, which is
+the ray chord for short waves but, unlike it, does not drop to zero for the
+modes that graze the edge.
 
 The Bogoliubov dispersion $`\omega^2 = c_s^2k^2(1 + k^2\xi^2/4)`$ enters in a
 local-index approximation: the wave equation sees $`c_s k_B(\omega, r)`$ in place
@@ -653,7 +659,7 @@ crossed at the group velocity. It changes little: the same three resonances
 survive below the cutoff, shifted up (the last from $`0.86\,\omega_c`$ to
 $`0.94\,\omega_c`$); the larger jump of $k_B$ at the edge reflects a little more,
 so the comb after two round trips sharpens from 2.2 to 2.6; and since more
-partial waves cross the throat, the darker edge fades from 0.67 to 0.77.
+partial waves cross the throat, the darker edge fades from 0.64 to 0.74.
 
 **Mode conversion at the edge.** The local index drops half of the solutions.
 Write the background as $f = \sqrt n$ and the perturbation as a phase $\theta$ and
@@ -675,9 +681,9 @@ round trips):
 | | local index | Bogoliubov–de Gennes |
 | :--- | :--- | :--- |
 | comb contrast, uniform coupling ($\nu = 1$) | 2.61 | 2.63 |
-| intensity at $`0.9\,\tilde R`$, $\nu = 1$ | 0.77 | 0.75 |
+| intensity at $`0.9\,\tilde R`$, $\nu = 1$ | 0.74 | 0.72 |
 | comb contrast, uniform density ($\nu = 0$) | 2.14 | 2.10 |
-| intensity at $`0.9\,\tilde R`$, $\nu = 0$ | 0.81 | 0.79 |
+| intensity at $`0.9\,\tilde R`$, $\nu = 0$ | 0.79 | 0.77 |
 
 **How sharp the edge must be.** That edge is only $`0.04\,\xi`$ wide (10 to 90%).
 With a uniform coupling the trap would have to hold a density step of that
@@ -685,9 +691,9 @@ width with a potential of about $`1600\,mc_\mathrm{out}^2`$, and with a uniform
 density the coupling would have to change over a few tens of nanometres. With a
 cubic edge $`3.6\,\xi`$ wide, which costs $`0.08\,mc_\mathrm{out}^2`$, the comb
 stays (contrast 2.1 after two round trips) but the throat fades: at
-$`0.9\,\tilde R`$ the pocket of $`20\,\xi`$ used above is back to 0.94 of the
+$`0.9\,\tilde R`$ the pocket of $`20\,\xi`$ used above is back to 0.93 of the
 outside intensity. What matters is the size of the pocket against its edge.
-At $`\tilde R = 40\,\xi`$ the same edge gives 0.66, and at $`80\,\xi`$ 0.53,
+At $`\tilde R = 40\,\xi`$ the same edge gives 0.64, and at $`80\,\xi`$ 0.53,
 approaching the ray value $`(2/\pi)\arcsin(1/0.9B) = 0.38`$. The price is time,
 since a round trip grows with the pocket: two of them at $`40\,\xi`$ take
 $`\mu_\mathrm{in}T/h \simeq 13`$, about seven times what published set-ups give
