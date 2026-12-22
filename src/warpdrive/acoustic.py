@@ -166,12 +166,16 @@ def cylindrical_riccati(mmax, x):
     Wronskian hat j hat y' - hat y hat j' = 1.
 
     J_m by downward recurrence normalised with J_0 + 2 sum J_2k = 1
-    (Miller), Y_m upward from Y_0, Y_1 (mpmath), stable for both.
+    (Miller), Y_m upward from Y_0 and Y_1, stable for both. These two come
+    from Neumann's series over the same J_m,
+
+        Y_0 = (2 / pi) (ln(x/2) + gamma) J_0
+              - (4 / pi) sum_k (-1)^k J_2k / k,
+
+    and Y_1 = -Y_0'.
 
     Returns (j, y, dj, dy), each of shape (mmax + 1,) + x.shape.
     """
-
-    import mpmath
 
     x = np.asarray(x, dtype=float)
     if np.any(x <= 0.0):
@@ -179,36 +183,47 @@ def cylindrical_riccati(mmax, x):
     flat = x.ravel()
 
     start = 2 * ((mmax + int(np.max(flat)) + 40) // 2) + 2
-    J = np.zeros((mmax + 1, flat.size))
-    norm = np.zeros(flat.size)
+    J = np.zeros((max(mmax, 1) + 1, flat.size))
+    norm, even, odd = np.zeros((3, flat.size))
     above, current = np.zeros(flat.size), np.full(flat.size, 1.0e-300)
     for m in range(start, 0, -1):
         above, current = current, 2.0 * m / flat * current - above
         index = m - 1
-        if index <= mmax:
+        if index < len(J):
             J[index] = current
+        k = (index + 1) // 2
+        sign = -1.0 if k % 2 else 1.0
+        if index % 2:
+            odd += sign * current * (0.5 / k + (0.5 / (k - 1) if k > 1
+                                                else 0.0))
+        elif index > 0:
+            even += sign * current / k
         norm += current * (2.0 if index % 2 == 0 and index > 0 else
                            1.0 if index == 0 else 0.0)
         big = np.abs(current) > 1.0e250
         if np.any(big):
             J[:, big] *= 1.0e-250
             norm[big] *= 1.0e-250
+            even[big] *= 1.0e-250
+            odd[big] *= 1.0e-250
             above[big] *= 1.0e-250
             current[big] *= 1.0e-250
     J /= norm
+    logarithm = np.log(0.5 * flat) + np.euler_gamma
 
     Y = np.empty((max(mmax, 1) + 1, flat.size))
-    Y[0] = [float(mpmath.bessely(0, v)) for v in flat]
-    Y[1] = [float(mpmath.bessely(1, v)) for v in flat]
+    Y[0] = 2.0 / np.pi * (logarithm * J[0] - 2.0 * even / norm)
+    Y[1] = 2.0 / np.pi * (logarithm * J[1] - J[0] / flat
+                          + 2.0 * odd / norm)
     with np.errstate(over="ignore", invalid="ignore"):
         for m in range(1, mmax):
             Y[m + 1] = 2.0 * m / flat * Y[m] - Y[m - 1]
-    Y = Y[:mmax + 1]
 
     # Z_m' = Z_{m-1} - (m/x) Z_m, with Z_{-1} = -Z_1
     ms = np.arange(mmax + 1)[:, None]
-    Jlow = np.vstack([-J[1:2] if mmax else -_j1(flat), J[:-1]])
-    Ylow = np.vstack([-Y[1:2] if mmax else -_y1(flat), Y[:-1]])
+    Jlow = np.vstack([-J[1:2], J[:-1]])[:mmax + 1]
+    Ylow = np.vstack([-Y[1:2], Y[:-1]])[:mmax + 1]
+    J, Y = J[:mmax + 1], Y[:mmax + 1]
     with np.errstate(over="ignore", invalid="ignore"):
         dJ = Jlow - ms / flat * J
         dY = Ylow - ms / flat * Y
@@ -218,16 +233,6 @@ def cylindrical_riccati(mmax, x):
                dscale * Y + scale * dY)
     shape = (mmax + 1,) + x.shape
     return tuple(f.reshape(shape) for f in out)
-
-
-def _j1(x):
-    import mpmath
-    return np.array([[float(mpmath.besselj(1, v)) for v in x]])
-
-
-def _y1(x):
-    import mpmath
-    return np.array([[float(mpmath.bessely(1, v)) for v in x]])
 
 
 class AcousticPocket:
@@ -478,7 +483,7 @@ class AcousticPocket:
         with np.errstate(divide="ignore"):
             return self.round_trip(ms, omegas) / -np.log1p(-gamma)
 
-    def filled_intensity(self, rho, omegas, t, mmax=None):
+    def filled_intensity(self, rho, omegas, t, mmax=None, tau=None):
         """
         Intensity at distance rho from the centre of the pocket, a time t
         after a stationary isotropic flux is switched on outside, relative
@@ -490,7 +495,8 @@ class AcousticPocket:
         leading axis. It tends to 1 everywhere. With a throat,
         points closer to the edge than A_min c_in stay darker for many
         round trips, while modes with m > w A_min tunnel in; a slow-sound
-        cavity without a throat fills them all at once.
+        cavity without a throat fills them all at once. `tau` may carry
+        the filling times of m = 0 .. mmax, if already computed.
         """
 
         omegas = np.atleast_1d(np.asarray(omegas, dtype=float))
@@ -503,7 +509,8 @@ class AcousticPocket:
         bessel2 = j ** 2 / (0.5 * np.pi * x)
         eps = np.where(ms == 0, 1.0, 2.0)[:, None]
         # tau = 0 for modes turning outside the pocket: they fill at once
-        tau = self.fill_time(ms, omegas)
+        if tau is None:
+            tau = self.fill_time(ms, omegas)
         with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
             filled = -np.expm1(-times[..., None, None] / tau)
         return np.sum(eps * bessel2 * np.nan_to_num(filled, nan=0.0),
