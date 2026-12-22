@@ -190,7 +190,12 @@ the Fabry–Pérot contrast of the comb, on the flat chord of the round trip, an
 on the darker edge behind a throat against a smooth cavity without one. The
 Bogoliubov option is checked on the limits $\omega/c$ and $`\sqrt{2\omega/c\xi}`$ of
 $k_B$, on flux conservation with $`K = c\,k_B`$ on each side, on the group
-velocity of the round trip, and on the shifted comb.
+velocity of the round trip, and on the shifted comb. The full
+Bogoliubov–de Gennes solver is checked on flux conservation, also where the
+evanescent wave grows by $e^{100}$ across the edge, on a plane step matched
+separately in the tests, on the dispersive correction published by Mayoral,
+Fabbri and Rinaldi (2011), and on the hydrodynamic limit $\xi \to 0$, which pins
+the weights $n$ and the term $2c_s^2\sigma$.
 
 ### Where the physics comes from
 
@@ -648,11 +653,33 @@ crossed at the group velocity. It changes little: the same three resonances
 survive below the cutoff, shifted up (the last from $`0.86\,\omega_c`$ to
 $`0.94\,\omega_c`$); the larger jump of $k_B$ at the edge reflects a little more,
 so the comb after two round trips sharpens from 2.2 to 2.6; and since more
-partial waves cross the throat, the darker edge fades from 0.67 to 0.77. The
-approximation neglects the mode conversion of the full fourth-order
-Bogoliubov–de Gennes equations at an edge as sharp as $\xi$.
+partial waves cross the throat, the darker edge fades from 0.67 to 0.77.
 
-What is left out: that mode conversion, the transonic flow that would make a
+**Mode conversion at the edge.** The local index drops half of the solutions.
+Write the background as $f = \sqrt n$ and the perturbation as a phase $\theta$ and
+a relative density $\sigma$, both divided by $f$. The Bogoliubov–de Gennes
+equations are then, with $\hbar/m = 1$ and no approximation,
+
+```math
+-\frac{1}{2n}\nabla\cdot(n\nabla\theta) = \omega\,\sigma, \qquad -\frac{1}{2n}\nabla\cdot(n\nabla\sigma) + 2c_s^2\,\sigma = \omega\,\theta
+```
+
+a fourth-order system. Where $n$ and $c_s$ are uniform it has the phonon
+$k_B$ and an evanescent wave with $`\kappa^2 = k_B^2 + 4/\xi^2`$, which dies
+within half a healing length; $\theta$, $\sigma$, $n\theta'$ and $n\sigma'$ are
+continuous across an edge. `acoustic.BogoliubovPocket` carries the four of them
+through the transition, removing the growing wave as it goes. The local index
+turns out to be good, even at the sharp edge used here ($B = 2$, after two
+round trips):
+
+| | local index | Bogoliubov–de Gennes |
+| :--- | :--- | :--- |
+| comb contrast, uniform coupling ($\nu = 1$) | 2.61 | 2.63 |
+| intensity at $`0.9\,\tilde R`$, $\nu = 1$ | 0.77 | 0.75 |
+| comb contrast, uniform density ($\nu = 0$) | 2.14 | 2.10 |
+| intensity at $`0.9\,\tilde R`$, $\nu = 0$ | 0.81 | 0.79 |
+
+What is left out: the transonic flow that would make a
 horizon (a comb needs only a stationary source of phonons), and the full
 density–density correlation function.
 

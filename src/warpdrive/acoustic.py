@@ -327,6 +327,12 @@ class AcousticPocket:
                 self.c_out * self.bogoliubov_wavenumber(omegas, self.c_out,
                                                         self.healing))
 
+    def _flux_ratio(self, omegas):
+        """Flux of a unit wave inside over that of a unit wave outside."""
+
+        inside, outside = self._effective(omegas)
+        return inside / outside
+
     def sqrt_q(self, r):
         """sqrt(q) up to a constant: q = r n / c_s with n ~ B^(-2 nu)."""
 
@@ -435,9 +441,8 @@ class AcousticPocket:
         """
 
         incoming, _ = self.crossing(ms, omegas)
-        inside, outside = self._effective(omegas)
         with np.errstate(over="ignore", invalid="ignore"):
-            gamma = (inside / outside) / np.abs(incoming) ** 2
+            gamma = self._flux_ratio(omegas) / np.abs(incoming) ** 2
         return np.nan_to_num(gamma, nan=0.0, posinf=0.0)
 
     # --- What an experiment sees ---
@@ -503,3 +508,188 @@ class AcousticPocket:
             filled = -np.expm1(-times[..., None, None] / tau)
         return np.sum(eps * bessel2 * np.nan_to_num(filled, nan=0.0),
                       axis=-2)
+
+
+def modified_log_derivatives(ms, x):
+    """
+    x I_m'(x) / I_m(x) and x K_m'(x) / K_m(x), shape (len(ms), len(x)).
+
+    I_{m+1} / I_m from the backward recurrence and K_{m+1} / K_m from the
+    forward one, each the stable direction; K_1 / K_0 from the integrals
+    of exp(-x cosh t) cosh(m t), on which the trapezoid rule converges
+    exponentially.
+    """
+
+    ms = np.asarray(ms, dtype=int)
+    x = np.asarray(x, dtype=float)
+    mmax = int(ms.max())
+
+    start = mmax + 30 + int(8.0 * math.sqrt(float(x.max())))
+    ratio = x / (start + 1.0 + np.sqrt((start + 1.0) ** 2 + x ** 2))
+    growing = np.empty((mmax + 1, x.size))
+    for m in range(start - 1, -1, -1):
+        ratio = 1.0 / (2.0 * (m + 1) / x + ratio)
+        if m <= mmax:
+            growing[m] = m + x * ratio
+
+    t = np.linspace(0.0, np.arccosh(1.0 + 40.0 / float(x.min())), 400)
+    kernel = np.exp(-x[:, None] * (np.cosh(t) - 1.0))
+    kernel[:, 0] *= 0.5
+    ratio = (kernel * np.cosh(t)).sum(axis=1) / kernel.sum(axis=1)
+    decaying = np.empty((mmax + 1, x.size))
+    for m in range(mmax + 1):
+        if m > 0:
+            ratio = 1.0 / ratio + 2.0 * m / x
+        decaying[m] = m - x * ratio
+    return growing[ms], decaying[ms]
+
+
+class BogoliubovPocket(AcousticPocket):
+    """
+    The same pocket with the full Bogoliubov-de Gennes equations, which
+    are of fourth order: what `healing=` approximates by a local index.
+
+    With the background f = sqrt(n), the perturbation of the condensate
+    is split into theta (phase) and sigma (relative density, over two).
+    The Gross-Pitaevskii equation of the background removes the trap, and
+    in units hbar / m = 1
+
+        -(1 / 2 n) div(n grad theta) = w sigma,
+        -(1 / 2 n) div(n grad sigma) + 2 c_s^2 sigma = w theta,
+
+    with no approximation: the quantum pressure of the background is in
+    the weights n. Where n and c_s are uniform the solutions are
+
+        k_B^2 = 2 (sqrt(c^4 + w^2) - c^2),  sigma = +(k_B^2 / 2 w) theta,
+        kappa^2 = k_B^2 + 4 c^2,            sigma = -(kappa^2 / 2 w) theta,
+
+    the phonon and an evanescent wave that dies within half a healing
+    length. theta, sigma and their fluxes n r theta', n r sigma' are
+    carried across the transition together, so an edge as sharp as xi is
+    treated exactly.
+
+    All the observables of `AcousticPocket` are inherited: only the
+    transfer across the edge and the flux carried by a phonon,
+    n (1 + (k_B^2 / 2 w)^2), change.
+
+    Parameters
+    ----------
+    As for `AcousticPocket`, with `healing` compulsory.
+    """
+
+    def __init__(self, metric, c_out, healing, nu=1.0, n_steps=2000):
+        if healing is None or healing <= 0.0:
+            raise ValueError("the Bogoliubov-de Gennes pocket needs a "
+                             "positive healing length")
+        super().__init__(metric, c_out, nu, n_steps, healing=healing)
+        # units of the healing length and speed of sound outside
+        r = self.inner + 0.5 * self._h * np.arange(2 * self.n_steps + 1)
+        self._r = r / self.healing
+        self._speed = self._c / self.c_out
+        self._density = self._speed ** (2.0 * self.nu)
+
+    def _wavenumbers(self, omegas):
+        """w, and (k_B, c, n) inside and outside, in healing units."""
+
+        w = np.asarray(omegas, dtype=float) * self.healing / self.c_out
+        c = self.c_in / self.c_out
+        inside, outside = self._effective(omegas)
+        return (w, inside * self.healing / self.c_in, c,
+                c ** (2.0 * self.nu), outside * self.healing / self.c_out)
+
+    def _flux_ratio(self, omegas):
+        w, k_in, _, _, k_out = self._wavenumbers(omegas)
+        return (super()._flux_ratio(omegas)
+                * (1.0 + (k_in ** 2 / (2.0 * w)) ** 2)
+                / (1.0 + (k_out ** 2 / (2.0 * w)) ** 2))
+
+    def _phonons(self, ms, k, w, r, n):
+        """(theta, n r theta', sigma, n r sigma') of hat j_m / sqrt(k r)
+        and hat y_m / sqrt(k r), the Bessel functions up to a constant."""
+
+        x = k * r
+        j, y, dj, dy = (f[ms] for f in cylindrical_riccati(int(ms.max()), x))
+        ratio = k ** 2 / (2.0 * w)
+        waves = []
+        for f, df in ((j, dj), (y, dy)):
+            theta = f / np.sqrt(x)
+            flux = n * x * (df - f / (2.0 * x)) / np.sqrt(x)
+            waves.append(np.stack([theta, flux, ratio * theta,
+                                   ratio * flux]))
+        return waves
+
+    @staticmethod
+    def _evanescent(log_derivative, kappa, w, n):
+        ratio = np.broadcast_to(-kappa ** 2 / (2.0 * w),
+                                log_derivative.shape)
+        flux = n * log_derivative
+        return np.stack([np.ones_like(flux), flux, ratio, ratio * flux])
+
+    def _carry_bogoliubov(self, ms, w, waves):
+        """
+        RK4 for the columns (phonon j, phonon y, evanescent). The last
+        one grows as exp(kappa r) and would swamp the others; any multiple
+        of it may be removed from them, since its amplitude is free, so
+        it is projected out as the integration proceeds.
+        """
+
+        square = (np.asarray(ms, dtype=float) ** 2)[:, None]
+        h = self._h / self.healing
+
+        def rhs(i, y):
+            r, n = self._r[i], self._density[i]
+            theta, flux, sigma, flow = np.moveaxis(y, 1, 0)
+            barrier = square / r ** 2
+            return np.stack([
+                flux / (n * r),
+                n * r * (barrier * theta - 2.0 * w * sigma),
+                flow / (n * r),
+                n * r * ((barrier + 4.0 * self._speed[i] ** 2) * sigma
+                         - 2.0 * w * theta)], axis=1)
+
+        y = np.stack(waves)
+        for step in range(self.n_steps):
+            i = 2 * step
+            k1 = rhs(i, y)
+            k2 = rhs(i + 1, y + 0.5 * h * k1)
+            k3 = rhs(i + 1, y + 0.5 * h * k2)
+            k4 = rhs(i + 2, y + h * k3)
+            y = y + h / 6.0 * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
+            if step % 20 == 0:
+                y[2] /= np.sqrt((y[2] ** 2).sum(axis=0))
+                y[:2] -= (y[:2] * y[2]).sum(axis=1, keepdims=True) * y[2]
+        return y
+
+    def transfer(self, ms, omegas):
+        """
+        As `AcousticPocket.transfer`, with four matching conditions: the
+        two evanescent waves, growing inside and decaying outside, take
+        the amplitudes that make theta, sigma and both fluxes continuous.
+        """
+
+        ms = np.asarray(ms, dtype=int)
+        omegas = np.asarray(omegas, dtype=float)
+        w, k_in, c_in, n_in, k_out = self._wavenumbers(omegas)
+        a, b = self._r[0], self._r[-1]
+        kappa_in = np.sqrt(k_in ** 2 + 4.0 * c_in ** 2)
+        kappa_out = np.sqrt(k_out ** 2 + 4.0)
+        growing, _ = modified_log_derivatives(ms, kappa_in * a)
+        _, decaying = modified_log_derivatives(ms, kappa_out * b)
+
+        with np.errstate(over="ignore", invalid="ignore"):
+            waves = self._phonons(ms, k_in, w, a, n_in)
+            waves.append(self._evanescent(growing, kappa_in, w, n_in))
+            y = self._carry_bogoliubov(ms, w, waves)
+            columns = self._phonons(ms, k_out, w, b, 1.0)
+            columns += [self._evanescent(decaying, kappa_out, w, 1.0), -y[2]]
+            matrix = np.stack(columns, axis=1)           # row, column, m, w
+            matrix = np.moveaxis(matrix, (0, 1), (-2, -1))
+            scale = np.abs(matrix).max(axis=-2, keepdims=True)
+            right = np.moveaxis(y[:2], (0, 1), (-1, -2))  # m, w, row, j or y
+            found = np.linalg.solve(matrix / scale, right)
+            found = found / np.swapaxes(scale, -1, -2)
+            # from theta to u = sqrt(q) theta, the amplitude of the parent
+            inside, outside = self._effective(omegas)
+            unit = np.sqrt(inside / (outside * n_in))
+        return (found[..., 0, 0] * unit, found[..., 1, 0] * unit,
+                found[..., 0, 1] * unit, found[..., 1, 1] * unit)

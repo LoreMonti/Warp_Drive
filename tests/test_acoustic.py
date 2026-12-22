@@ -110,7 +110,8 @@ def test_centre_curvature_and_conformal_factor(disc):
 # --- The acoustic pocket as a cavity (section 5c) ---
 from warpdrive import BroeckMetric                          # noqa: E402
 from warpdrive.acoustic import (AcousticPocket,             # noqa: E402
-                                cylindrical_riccati)
+                                BogoliubovPocket, cylindrical_riccati,
+                                modified_log_derivatives)
 from warpdrive.constants import C_LIGHT                     # noqa: E402
 import mpmath as mp                                         # noqa: E402
 
@@ -361,3 +362,131 @@ def test_dispersive_round_trip_runs_at_the_group_velocity(dispersive):
         1.0 + 0.25 * (k * xi_in) ** 2)
     assert dispersive.round_trip([0], [w])[0, 0] == pytest.approx(
         2.0 * dispersive.inner / group, rel=1e-12)
+
+
+# --- Full Bogoliubov-de Gennes equations at the edge ---
+def _planar_step(w, c_l, c_r, n_l, n_r):
+    """
+    Transmitted flux of a phonon across a sharp plane step, by matching
+    theta, n theta', sigma, n sigma': written apart from the package.
+    """
+
+    def wavenumbers(c):
+        k2 = 2.0 * (math.sqrt(c ** 4 + w * w) - c * c)
+        return math.sqrt(k2), math.sqrt(k2 + 4.0 * c * c)
+
+    def wave(slope, k2, n):
+        s = k2 / (2.0 * w)
+        return np.array([1.0, n * slope, s, n * slope * s], dtype=complex)
+
+    k, q = wavenumbers(c_l)
+    p, d = wavenumbers(c_r)
+    matrix = np.stack([wave(1j * p, p * p, n_r), wave(-d, -d * d, n_r),
+                       -wave(-1j * k, k * k, n_l), -wave(q, -q * q, n_l)],
+                      axis=1)
+    t = np.linalg.solve(matrix, wave(1j * k, k * k, n_l))[0]
+    carried = [n * x * (1.0 + (x * x / (2.0 * w)) ** 2)
+               for n, x in ((n_r, p), (n_l, k))]
+    return carried[0] / carried[1] * abs(t) ** 2
+
+
+def test_modified_bessel_log_derivatives():
+    x = np.array([0.5, 5.0, 40.0, 300.0])
+    orders = [0, 3, 40]
+    growing, decaying = modified_log_derivatives(orders, x)
+    for i, m in enumerate(orders):
+        for j, z in enumerate(map(mp.mpf, x)):
+            exact_i = z * mp.besseli(m, z, derivative=1) / mp.besseli(m, z)
+            exact_k = -z * (mp.besselk(m - 1, z) + mp.besselk(m + 1, z)) / (
+                2 * mp.besselk(m, z))
+            assert growing[i, j] == pytest.approx(float(exact_i), rel=1e-12)
+            assert decaying[i, j] == pytest.approx(float(exact_k), rel=1e-12)
+
+
+@pytest.mark.parametrize("nu", [0.0, 1.0])
+@pytest.mark.parametrize("edge", [dict(thickness=1.0, order=80),
+                                  dict(thickness=60.0, order=3)])
+def test_bogoliubov_flux_is_conserved(nu, edge):
+    """
+    |I|^2 = |O|^2 + F_in / F_out with F = n k (1 + (k^2 / 2 w)^2), also
+    where the evanescent wave grows by exp(100) across the edge.
+    """
+
+    pocket = BogoliubovPocket(_bubble(20.0, edge["thickness"], 2.0,
+                                      order=edge["order"]), 1.0, 1.0, nu)
+    omegas = np.array([0.05, 0.125, 0.25])
+    incoming, outgoing = pocket.crossing([0, 3], omegas)
+    np.testing.assert_allclose(
+        np.abs(incoming) ** 2 - np.abs(outgoing) ** 2,
+        np.broadcast_to(pocket._flux_ratio(omegas), (2, 3)), rtol=1e-8)
+
+
+@pytest.mark.parametrize("nu", [0.0, 1.0])
+def test_bogoliubov_edge_is_the_planar_step(nu):
+    """A pocket large against the wavelength, with an edge thin against
+    xi: c doubles outwards and n goes as c^(2 nu)."""
+
+    pocket = BogoliubovPocket(_bubble(2000.0, 0.1, 2.0), 1.0, 1.0, nu, 500)
+    for w in (0.1, 0.25):
+        assert pocket.transmission([0], [w])[0, 0] == pytest.approx(
+            _planar_step(w, 1.0, 0.5, 1.0, 0.25 ** nu), rel=1e-3)
+
+
+def test_bogoliubov_edge_matches_the_published_correction():
+    """
+    Mayoral, Fabbri and Rinaldi (2011), eq. (30): for uniform density the
+    dispersion adds to |T|^2 = 4 c_l c_r / (c_l + c_r)^2 the term
+    w^2 xi_l^2 (c_l - c_r)^2 (c_l^2 + c_r^2) / (2 c_l c_r^3 (c_l + c_r)^2).
+    """
+
+    c_l, c_r, w = 1.0, 0.5, 0.05
+    correction = (w ** 2 * (c_l - c_r) ** 2 * (c_l ** 2 + c_r ** 2)
+                  / (2.0 * c_l * c_r ** 3 * (c_l + c_r) ** 2))
+    pocket = BogoliubovPocket(_bubble(2000.0, 0.1, 2.0), 1.0, 1.0, 0.0, 500)
+    gamma = pocket.transmission([0], [w])[0, 0]
+    assert gamma - 8.0 / 9.0 == pytest.approx(correction, rel=0.03)
+
+
+@pytest.mark.parametrize("nu", [0.0, 1.0])
+def test_bogoliubov_reduces_to_hydrodynamics(nu):
+    """xi small against edge and wavelength: the second-order equation,
+    quantum pressure of the background included."""
+
+    metric = _bubble(20.0, 5.0, 2.0, order=3)
+    full = BogoliubovPocket(metric, 1.0, 0.02, nu, 8000)
+    waves = AcousticPocket(metric, 1.0, nu)
+    np.testing.assert_allclose(full.transmission([0, 4], [0.1, 0.2]),
+                               waves.transmission([0, 4], [0.1, 0.2]),
+                               rtol=2e-3)
+
+
+@pytest.mark.parametrize("nu, comb, edge", [(1.0, 2.63, 0.746),
+                                            (0.0, 2.10, 0.789)])
+def test_mode_conversion_leaves_the_sharp_pocket_unchanged(nu, comb, edge):
+    """
+    The comb and the darker edge of a B = 2 pocket after two round trips,
+    against the local-index values 2.61, 0.768 and 2.14, 0.807.
+    """
+
+    metric = _bubble(20.0, 1.0, 2.0)
+    full = BogoliubovPocket(metric, 1.0, 1.0, nu)
+    local = AcousticPocket(metric, 1.0, nu, 2000, healing=1.0)
+    duration = 4.0 * full.inner / full.c_in
+    omegas = np.linspace(0.005, 0.45, 900)
+    band = (omegas > 0.03) & (omegas < 0.25)
+    upper = np.linspace(0.125, 0.25, 20)
+
+    contrasts, edges = [], []
+    for pocket in (full, local):
+        seen = pocket.measured_spectrum(omegas, duration)[band]
+        contrasts.append(seen.max() / seen.min())
+        edges.append(pocket.filled_intensity(18.0, upper, duration).mean())
+    assert contrasts[0] == pytest.approx(comb, abs=0.01)
+    assert edges[0] == pytest.approx(edge, abs=0.002)
+    assert contrasts[1] == pytest.approx(contrasts[0], rel=0.03)
+    assert edges[1] == pytest.approx(edges[0], abs=0.03)
+
+
+def test_bogoliubov_pocket_needs_a_healing_length():
+    with pytest.raises(ValueError):
+        BogoliubovPocket(_bubble(20.0, 1.0, 2.0), 1.0, None)
