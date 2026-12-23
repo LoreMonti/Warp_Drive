@@ -182,7 +182,8 @@ first-order solver would mean the jump of $B''$ at the pocket edge is sampled
 wrongly), on the Fabry–Pérot peak height against the single-pass transmission,
 and on the closed-cavity average of 1 for open and tunnelling modes alike. The
 round trips of all the modes must add up to the volume of the pocket, and the
-lit fraction must fall all the way to its edge.
+lit fraction must fall all the way to its edge. The filling law is compared with
+the exact response of the wave equation to a flux switched on.
 The phonon rays of `acoustic.py` are checked against the arcsine law of the
 radial travel time, against a sympy derivation of the curvature of the
 optical metric from its Christoffel symbols, and on the conservation of
@@ -190,8 +191,9 @@ frequency and angular momentum. The acoustic pocket is checked on the exact
 zero-frequency solution $u = \sqrt q$ for both density laws, which pins the
 conformal term, on the transmission $`1 - ((B-1)/(B+1))^2`$ of a sharp edge, on
 the Fabry–Pérot contrast of the comb, on the round trips of all the modes adding
-up to the area of the pocket and tending to the ray chord, on the absence of
-jumps where a mode grazes the edge, and
+up to the area of the pocket and tending to the ray chord, on the filling
+against the exact response to a flux switched on, on the absence of jumps where
+a mode grazes the edge, and
 on the darker edge behind a throat against a smooth cavity without one. The
 Bogoliubov option is checked on the limits $\omega/c$ and $`\sqrt{2\omega/c\xi}`$ of
 $k_B$, on flux conservation with $`K = c\,k_B`$ on each side, on the group
@@ -659,16 +661,25 @@ two, 3.8 after five, against 5.0 for an infinite record; the contrast grows with
 leaving fewer resonances below the cutoff. Second, **the comb is not specific
 to the Van Den Broeck geometry**: a slow-sound region with a smooth edge and no
 throat has one too. Third, what is specific is the throat seen off centre: at
-$`0.9\,\tilde R`$ a pocket behind a throat holds 0.74 of the outside intensity
-after two round trips and 0.85 after five, recovering only as the trapped
+$`0.9\,\tilde R`$ a pocket behind a throat holds 0.71 of the outside intensity
+after two round trips and 0.80 after five, recovering only as the trapped
 modes with $m \gt \omega A_\mathrm{min}$ tunnel in, while a cavity without a
 throat is full at once. The deficit is far smaller than the ray value, because
 here $\Xi \sim 1$: the wave regime that a gravitational pocket within the
 quantum inequalities never reaches. The filling of each mode is counted in round
-trips lasting the energy it stores over the flux it carries,
-$`t_m = (\pi x^2/\omega)[J_m'^2 + (1 - m^2/x^2)J_m^2]`$ at $`x = k\tilde R`$, which is
-the ray chord for short waves but, unlike it, does not drop to zero for the
-modes that graze the edge.
+trips lasting the delay $`d\varphi/d\omega`$ of a wave that crosses the pocket
+and is thrown back by the edge, time spent inside the edge included.
+
+The filling law $`1 - e^{-t/\tau}`$ is a model. The wave equation is linear, so
+the exact answer follows from the scattering amplitudes: the energy, up to $t$,
+of the response to a pulse. For the pocket of the previous section the two agree
+to 2% at every completed round trip. Here they agree to 0.03 after two round
+trips and to 0.015 from three on. Both are averages over the position of the
+resonances. A pocket of $`20\,\xi`$ holds only one or two of them in the upper
+half of the band below the cutoff, so there the steady intensity near the edge
+is not 1 but depends on where they fall: 0.75 with the sharp edge, 1.13 with
+the wide one described below. Its darker edge alone proves nothing. At
+$`40\,\xi`$ the same average is 1.07 and 0.93 for the two density laws.
 
 The Bogoliubov dispersion $`\omega^2 = c_s^2k^2(1 + k^2\xi^2/4)`$ enters in a
 local-index approximation: the wave equation sees $`c_s k_B(\omega, r)`$ in place
@@ -677,7 +688,7 @@ crossed at the group velocity. It changes little: the same three resonances
 survive below the cutoff, shifted up (the last from $`0.86\,\omega_c`$ to
 $`0.94\,\omega_c`$); the larger jump of $k_B$ at the edge reflects a little more,
 so the comb after two round trips sharpens from 2.2 to 2.6; and since more
-partial waves cross the throat, the darker edge fades from 0.64 to 0.74.
+partial waves cross the throat, the darker edge fades from 0.62 to 0.71.
 
 **Mode conversion at the edge.** The local index drops half of the solutions.
 Write the background as $f = \sqrt n$ and the perturbation as a phase $\theta$ and
@@ -699,9 +710,9 @@ round trips):
 | | local index | Bogoliubov–de Gennes |
 | :--- | :--- | :--- |
 | comb contrast, uniform coupling ($\nu = 1$) | 2.61 | 2.63 |
-| intensity at $`0.9\,\tilde R`$, $\nu = 1$ | 0.74 | 0.72 |
+| intensity at $`0.9\,\tilde R`$, $\nu = 1$ | 0.71 | 0.69 |
 | comb contrast, uniform density ($\nu = 0$) | 2.14 | 2.10 |
-| intensity at $`0.9\,\tilde R`$, $\nu = 0$ | 0.79 | 0.77 |
+| intensity at $`0.9\,\tilde R`$, $\nu = 0$ | 0.73 | 0.71 |
 
 **How sharp the edge must be.** That edge is only $`0.04\,\xi`$ wide (10 to 90%).
 With a uniform coupling the trap would have to hold a density step of that
@@ -709,9 +720,9 @@ width with a potential of about $`1600\,mc_\mathrm{out}^2`$, and with a uniform
 density the coupling would have to change over a few tens of nanometres. With a
 cubic edge $`3.6\,\xi`$ wide, which costs $`0.08\,mc_\mathrm{out}^2`$, the comb
 stays (contrast 2.1 after two round trips) but the throat fades: at
-$`0.9\,\tilde R`$ the pocket of $`20\,\xi`$ used above is back to 0.93 of the
+$`0.9\,\tilde R`$ the pocket of $`20\,\xi`$ used above is back to 0.85 of the
 outside intensity. What matters is the size of the pocket against its edge.
-At $`\tilde R = 40\,\xi`$ the same edge gives 0.64, and at $`80\,\xi`$ 0.53,
+At $`\tilde R = 40\,\xi`$ the same edge gives 0.62, and at $`80\,\xi`$ 0.52,
 approaching the ray value $`(2/\pi)\arcsin(1/0.9B) = 0.38`$. The price is time,
 since a round trip grows with the pocket: two of them at $`40\,\xi`$ take
 $`\mu_\mathrm{in}T/h \simeq 13`$, about seven times what published set-ups give
@@ -739,8 +750,8 @@ experiments give:
 | data | runs | smallest error on the throat | error of the fit |
 | :--- | :--- | :--- | :--- |
 | comb | 1000 | 0.55 ξ | 0.53 ξ |
-| comb and three radii | 1000 | 0.38 ξ | 0.37 ξ |
-| comb and three radii | 5000 | 0.17 ξ | 0.16 ξ |
+| comb and three radii | 1000 | 0.41 ξ | 0.41 ξ |
+| comb and three radii | 5000 | 0.19 ξ | 0.18 ξ |
 
 on a throat of $`45.9\,\xi`$, where the pocket without one would have $`80\,\xi`$. The
 fit is already as good as any method can be, which is why there is no machine
@@ -751,11 +762,13 @@ minimum.
 
 The real limit is the model. An edge of a different shape, the same width but
 another order of the polynomial, is fitted perfectly by the wrong shape (misfit
-below 0.5 for 40 degrees of freedom), and the throat comes out up to $`2\,\xi`$
+below 0.3 for 40 degrees of freedom), and the throat comes out up to $`2\,\xi`$
 off, about five times the error for 1000 runs. An extra parameter for the shape
 would not help, because the data do not constrain it. So the spectra establish that there is a
 throat, and measure $B$ to 1% and the throat to about 4%, but more runs do not
 improve on that unless the profile of the condensate is measured independently.
+The spectra near the edge are averages over the resonances here too, while a
+real record would also resolve their comb.
 Albuquerque, Völkel, Kokkotas and Bezerra (2023, 2024) meet the same
 non-uniqueness when they reconstruct the potential of an analogue vortex from
 its resonances.

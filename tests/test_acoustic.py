@@ -339,7 +339,7 @@ def test_dispersion_moves_the_comb_up_and_sharpens_it(sharp, dispersive):
     Below the cutoff the same three resonances survive, shifted up as
     k_B grows faster than w / c; the larger jump of k_B at the edge
     reflects more, so after two round trips the comb is sharper (2.2 ->
-    2.6). Behind the throat the edge darkens less, 0.64 -> 0.74, since
+    2.6). Behind the throat the edge darkens less, 0.62 -> 0.71, since
     more partial waves cross it, but still more than without a throat.
     """
 
@@ -367,7 +367,7 @@ def test_dispersion_moves_the_comb_up_and_sharpens_it(sharp, dispersive):
 
     band_w = np.linspace(0.125, 0.25, 20)
     edge = dispersive.filled_intensity(18.0, band_w, 2.0 * trip).mean()
-    assert edge == pytest.approx(0.74, abs=0.01)
+    assert edge == pytest.approx(0.71, abs=0.01)
 
 
 def test_dispersive_transmission_and_reflection_add_to_one(dispersive):
@@ -493,12 +493,12 @@ def test_bogoliubov_reduces_to_hydrodynamics(nu):
                                rtol=2e-3)
 
 
-@pytest.mark.parametrize("nu, comb, edge", [(1.0, 2.63, 0.717),
-                                            (0.0, 2.10, 0.767)])
+@pytest.mark.parametrize("nu, comb, edge", [(1.0, 2.63, 0.688),
+                                            (0.0, 2.10, 0.712)])
 def test_mode_conversion_leaves_the_sharp_pocket_unchanged(nu, comb, edge):
     """
     The comb and the darker edge of a B = 2 pocket after two round trips,
-    against the local-index values 2.61, 0.741 and 2.14, 0.787.
+    against the local-index values 2.61, 0.707 and 2.14, 0.726.
     """
 
     metric = _bubble(20.0, 1.0, 2.0)
@@ -528,8 +528,8 @@ def test_bogoliubov_pocket_needs_a_healing_length():
 def test_throat_signature_needs_a_pocket_wide_against_its_edge():
     """
     With an edge of 3.6 xi (cubic, D~ = 6) the darker edge of a pocket of
-    20 xi is nearly gone after two round trips; doubling the pocket brings
-    it back, and a cavity of the same size without a throat has none.
+    20 xi has mostly faded after two round trips; doubling the pocket
+    brings it back, and a cavity of the same size without a throat has none.
     """
 
     omegas = np.linspace(0.125, 0.25, 12)
@@ -541,8 +541,83 @@ def test_throat_signature_needs_a_pocket_wide_against_its_edge():
         return pocket.filled_intensity(0.9 * radius, omegas,
                                        2.0 * trip).mean()
 
-    assert edge(20.0, 6.0) == pytest.approx(0.928, abs=0.005)
-    assert edge(20.0, 6.0, 0.0) == pytest.approx(0.919, abs=0.005)
-    assert edge(40.0, 6.0) == pytest.approx(0.641, abs=0.01)
-    assert edge(40.0, 6.0, 0.0) == pytest.approx(0.609, abs=0.01)
+    assert edge(20.0, 6.0) == pytest.approx(0.854, abs=0.005)
+    assert edge(20.0, 6.0, 0.0) == pytest.approx(0.814, abs=0.005)
+    assert edge(40.0, 6.0) == pytest.approx(0.617, abs=0.01)
+    assert edge(40.0, 6.0, 0.0) == pytest.approx(0.583, abs=0.01)
     assert edge(40.0, 120.0) > 0.98
+
+
+# --- The filling law against the time-dependent wave equation ----------
+
+def _filled_by_the_wave_equation(pocket, rho, band, trips):
+    """
+    Intensity at rho after a white, incoherent, isotropic flux is switched
+    on, seen through a sin^2 filter over `band`: the energy up to then of
+    the response to a pulse. The equation being linear, that response is
+    the Fourier transform of the scattering amplitudes, t r^n after n
+    reflections off the edge; adding intensities, not amplitudes, for
+    different n averages over the position of the resonances.
+    """
+
+    low, high = band
+    unit = 4.0 * pocket.inner / pocket.c_out        # one round trip, B = 2
+    step = 2.0 * np.pi / (24.0 * unit)
+    w = np.arange(low, high, step)
+    window = np.sin(np.pi * (w - low) / (high - low)) ** 2
+    window /= window.sum()
+    inside, outside = pocket._effective(w)
+    x = inside * rho / pocket.c_in
+    ms = np.arange(int(x.max()) + 12)
+    incoming, outgoing = pocket.crossing(ms, w)
+    back = -np.conj(outgoing) / incoming
+    j = cylindrical_riccati(int(ms.max()), x)[0] / np.sqrt(0.5 * np.pi * x)
+    # t = 0 when the front reaches the outer end of the edge
+    wave = (j * np.sqrt(window * pocket._flux_ratio(w)) / incoming
+            * np.exp(1j * outside * pocket.outer / pocket.c_out))
+    eps = np.where(ms == 0, 1.0, 2.0)
+    n_t = 16 * w.size
+    power = np.zeros(n_t)
+    for _ in range(12):
+        power += np.sum(eps[:, None] / n_t * np.abs(
+            np.fft.fft(wave, n_t, axis=1)) ** 2, axis=0)
+        wave = wave * back
+    # the filter smears the first arrival to t < 0, the end of the FFT
+    early = n_t // 4
+    energy = np.cumsum(np.roll(power, early))[early:]
+    times = np.asarray(trips) * unit
+    filled = energy[(times * step * n_t / (2.0 * np.pi)).astype(int)]
+    model = pocket.filled_intensity(rho, w, times) @ window
+    return filled, model
+
+
+@pytest.mark.parametrize("inner, thickness, order, nu",
+                         [(20.0, 1.0, 80, 1.0), (20.0, 6.0, 3, 1.0),
+                          (40.0, 6.0, 3, 1.0), (40.0, 6.0, 3, 0.0)])
+def test_filling_follows_the_wave_equation(inner, thickness, order, nu):
+    """
+    1 - exp(-t / tau_m) is a model of the switch-on. It is within 0.035 of
+    the exact response after two round trips and 0.015 from three on, for
+    a wide edge too, where counting the flat pocket only is off by 0.10.
+    """
+
+    pocket = BogoliubovPocket(_bubble(inner, thickness, 2.0, order=order),
+                              1.0, 1.0, nu, 800)
+    filled, model = _filled_by_the_wave_equation(
+        pocket, 0.9 * inner, (0.125, 0.25), (2.0, 3.0, 5.0))
+    assert np.all(np.abs(model - filled) < [0.035, 0.015, 0.015])
+
+
+def test_round_trip_delay(sharp):
+    """
+    The delay of a low mode behind a sharp edge is the crossing of the
+    flat pocket; a mode turning near a wide edge spends most of it there.
+    """
+
+    _, delay = sharp._delayed_transmission([0], [0.2])
+    assert delay[0, 0] == pytest.approx(sharp.round_trip([0], [0.2])[0, 0],
+                                        rel=0.1)
+    wide = BogoliubovPocket(_bubble(20.0, 6.0, 2.0, order=3), 1.0, 1.0,
+                            1.0, 800)
+    _, delay = wide._delayed_transmission([7], [0.2])
+    assert delay[0, 0] > 3.0 * wide.round_trip([7], [0.2])[0, 0]

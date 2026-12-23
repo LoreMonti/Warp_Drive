@@ -84,12 +84,12 @@ def test_fisher_is_the_curvature_of_the_likelihood(full):
 def test_error_bounds(comb, full):
     """
     The throat of a pocket of 40 xi from 1000 runs: 0.55 xi from the comb,
-    0.38 xi adding the edge, and errors that fall as 1 / sqrt(N).
+    0.41 xi adding the edge, and errors that fall as 1 / sqrt(N).
     """
 
     assert comb.throat(TRUTH) == pytest.approx(45.93, abs=0.01)
     assert comb.bounds(TRUTH)[1] == pytest.approx(0.55, abs=0.01)
-    assert full.bounds(TRUTH)[1] == pytest.approx(0.38, abs=0.01)
+    assert full.bounds(TRUTH)[1] == pytest.approx(0.41, abs=0.01)
     longer = PocketExperiment(320.0, runs=4000)
     np.testing.assert_allclose(longer.bounds(TRUTH)[0],
                                0.5 * comb.bounds(TRUTH)[0], rtol=1e-9)

@@ -209,3 +209,40 @@ def test_pocket_does_not_light_up_near_its_edge(waves, pocket):
             for x in (0.6, 0.8, 0.9, 0.95)]
     assert np.all(np.diff(seen) < 0.0)
     assert seen[-1] < bright_fraction(0.95 * waves.pocket_radius, throat)
+
+
+def test_filling_follows_the_wave_equation(pocket):
+    """
+    1 - exp(-t / tau_l) against the exact response to an incoherent flux
+    switched on when its front reaches the neck: the energy, up to t, of
+    the Fourier transform of the amplitudes t r^n of the waves reflected
+    n times by the throat. They agree at every completed round trip.
+    """
+
+    waves = PocketWaves(pocket, n_steps=1500)
+    radius, rho = waves.pocket_radius, 60.0
+    trip = 2.0 * radius
+    step = 2.0 * np.pi / (16.0 * trip)
+    k = np.arange(3.0, 3.5, step)
+    window = np.sin(np.pi * (k - 3.0) / 0.5) ** 2
+    window /= window.sum()
+    ells = np.arange(45)
+    incoming, outgoing = waves.crossing(ells, k)
+    back = -np.conj(outgoing) / incoming
+    j = riccati_bessel(44, k * rho)[0] / (k * rho)
+    wave = (j * np.sqrt(window) / incoming
+            * np.exp(1j * k * waves.outer_radius))
+    n_t = 8 * k.size
+    power = np.zeros(n_t)
+    for _ in range(8):
+        power += np.sum((2 * ells[:, None] + 1) * np.abs(
+            np.fft.fft(wave, n_t, axis=1)) ** 2, axis=0)
+        wave = wave * back
+    early = n_t // 4
+    energy = np.cumsum(np.roll(power / n_t, early))[early:]
+    for trips in (1.0, 2.0, 3.0, 5.0):
+        exact = energy[int(trips * trip * step * n_t / (2.0 * np.pi))]
+        model = window @ waves.filled_intensity(rho, k,
+                                                trips * trip / C_LIGHT,
+                                                lmax=44)
+        assert model == pytest.approx(exact, rel=0.02)

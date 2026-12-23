@@ -491,12 +491,44 @@ class AcousticPocket:
             smoothed = kernel @ weight
         return smoothed / kernel.sum(axis=1)
 
-    def fill_time(self, ms, omegas):
-        """tau_m = t_round_trip / (-ln(1 - Gamma_m)), as in section 4 [s]."""
+    def _delayed_transmission(self, ms, omegas, step=1.0e-4):
+        """
+        Gamma_m and the duration of a round trip, the delay
+        d(phase) / dw of a wave that crosses the pocket and is thrown back
+        by the edge: r = -O* / I from inside, by time reversal of
+        `crossing`. Central difference, relative step `step`.
+        """
 
-        gamma = np.clip(self.transmission(ms, omegas), 0.0, 1.0 - 1.0e-15)
+        ms = np.asarray(ms, dtype=int)
+        omegas = np.atleast_1d(np.asarray(omegas, dtype=float))
+        n = omegas.size
+        both = np.concatenate([omegas * (1.0 - step), omegas * (1.0 + step)])
+        incoming, outgoing = self.crossing(ms, both)
+        with np.errstate(all="ignore"):
+            gamma = np.nan_to_num(self._flux_ratio(both)
+                                  / np.abs(incoming) ** 2,
+                                  nan=0.0, posinf=0.0)
+            back = -np.conj(outgoing) / incoming
+            delay = (np.angle(back[:, n:] * np.conj(back[:, :n]))
+                     / (2.0 * step * omegas))
+        return 0.5 * (gamma[:, :n] + gamma[:, n:]), delay
+
+    def fill_time(self, ms, omegas):
+        """
+        tau_m = t / (-ln(1 - Gamma_m)), as in section 4 [s], with t the
+        delay of a full round trip, reflection off the edge included. The
+        time spent in the edge is part of it: `round_trip` counts the flat
+        pocket only, and is several times too short for the modes that
+        turn near R~. Where no delay can be resolved, for modes that
+        hardly enter the pocket, `round_trip` is used.
+        """
+
+        gamma, delay = self._delayed_transmission(ms, omegas)
+        gamma = np.clip(gamma, 0.0, 1.0 - 1.0e-15)
+        flat = self.round_trip(ms, omegas)
+        delay = np.where(np.isfinite(delay) & (delay > 0.0), delay, flat)
         with np.errstate(divide="ignore"):
-            return self.round_trip(ms, omegas) / -np.log1p(-gamma)
+            return delay / -np.log1p(-gamma)
 
     def filled_intensity(self, rho, omegas, t, mmax=None, tau=None):
         """

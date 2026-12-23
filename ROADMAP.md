@@ -594,23 +594,27 @@ density–density correlation spectrum of a Bose–Einstein condensate?
       contrast 2.2 after two for $B = 2$; requirement revised to
       $`\mu_\mathrm{in}T/h \gtrsim 6`$
 - [x] The throat signature: the comb is generic to any slow-sound region, but
-      behind a throat the edge of the pocket stays darker (0.64 at
+      behind a throat the edge of the pocket stays darker (0.62 at
       $`0.9\,\tilde R`$ after two round trips) while trapped modes tunnel in
 - [x] Figure `plot_acoustic_pocket`
 - [x] Bogoliubov dispersion in a local-index approximation (`healing=`):
       the same resonances, shifted up; comb contrast after two round trips
-      2.2 -> 2.6; darker edge 0.64 -> 0.74. Conclusions unchanged
+      2.2 -> 2.6; darker edge 0.62 -> 0.71. Conclusions unchanged
 - [x] Mode conversion of the full Bogoliubov–de Gennes equations at a sharp
       edge: `acoustic.BogoliubovPocket`, checked against a plane step and the
       correction of Mayoral, Fabbri and Rinaldi (2011). The local index holds:
-      comb contrast 2.61 -> 2.63, darker edge 0.74 -> 0.72
+      comb contrast 2.61 -> 2.63, darker edge 0.71 -> 0.69
 - [x] The width of the edge, figure `plot_acoustic_edge`: at $`3.6\,\xi`$ the
-      comb survives but the darker edge fades to 0.93 for a pocket of
-      $`20\,\xi`$; it returns to 0.64 at $`40\,\xi`$, which needs
+      comb survives but the darker edge fades to 0.85 for a pocket of
+      $`20\,\xi`$; it returns to 0.62 at $`40\,\xi`$, which needs
       $`\mu_\mathrm{in}T/h \simeq 13`$
 - [x] Round trip of a mode as stored energy over flux instead of the ray chord,
       which vanished abruptly for modes grazing the edge; found while fitting
       the spectra (5d), it moves the edge intensities by at most 0.04
+- [x] The filling law $`1 - e^{-t/\tau}`$ against the exact response of the wave
+      equation: right in section 4 to 2%, but here it overfilled the edge by up
+      to 0.10, because the round trip left out the time spent inside the edge.
+      With the full delay $`d\varphi/d\omega`$ it is within 0.03
 - [ ] The transonic flow that makes a horizon, and the full density–density
       correlation function with and without the pocket
 
@@ -632,7 +636,7 @@ should come before computing with it.
 
 - [x] Likelihood of averaged periodograms, Fisher information and a weighted
       least-squares fit: `inference.PocketExperiment`. The fit reaches the bound,
-      $`0.38\,\xi`$ on a throat of $`45.9\,\xi`$ with 1000 runs
+      $`0.41\,\xi`$ on a throat of $`45.9\,\xi`$ with 1000 runs
 - [x] Machine learning considered and dropped: the plan was simulation-based
       inference with normalising flows, but the likelihood is known, there are
       four parameters and a model takes 0.02 s, so it could at best equal the fit
@@ -644,6 +648,11 @@ should come before computing with it.
 derivatives. The cause was not the inference but the forward model of 5c, which
 jumped where a mode grazes the edge. Asking how much information a signal
 carries is a stricter test of a model than plotting it.
+
+*Lesson:* the energy/flux round trip fixed the jump and was still incomplete: it
+counted the flat pocket and not the edge, where grazing modes spend most of
+their time. Only a comparison with the exact time-dependent answer showed it. A
+formula that looks smooth is not a formula that has been checked.
 
 Write-up:
 
