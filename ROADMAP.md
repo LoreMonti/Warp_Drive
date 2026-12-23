@@ -634,14 +634,18 @@ should come before computing with it.
 
 5d — The inverse problem, from noisy spectra to the pocket:
 
-- [x] Likelihood of averaged periodograms, Fisher information and a weighted
-      least-squares fit: `inference.PocketExperiment`. The fit reaches the bound,
-      $`0.41\,\xi`$ on a throat of $`45.9\,\xi`$ with 1000 runs
+- [x] Likelihood of the averaged data, Fisher information and a
+      maximum-likelihood fit: `inference.PocketExperiment`. The fit reaches the
+      bound, $`0.16\,\xi`$ on a throat of $`45.9\,\xi`$ with 1000 runs
 - [x] Machine learning considered and dropped: the plan was simulation-based
       inference with normalising flows, but the likelihood is known, there are
-      four parameters and a model takes 0.02 s, so it could at best equal the fit
-- [x] The shape of the edge, figure `plot_pocket_inference`: the spectra cannot
-      tell it, and it moves the throat by up to $`2\,\xi`$
+      four parameters and a model takes 0.03 s, so it could at best equal the fit
+- [x] One record from the switch-on, resonances resolved near the edge too, and
+      the full covariance between points and frequencies. The first version
+      averaged the edge over the resonances and took all data as independent: it
+      gave $`0.41\,\xi`$, and concluded that the shape of the edge could not be told
+- [x] The shape of the edge, figure `plot_pocket_inference`: distant shapes are
+      rejected, neighbouring ones move the throat by $`0.2`$ to $`0.5\,\xi`$
 - [ ] $\kappa$ is not a parameter of a pocket at rest: it needs the transonic flow
 
 *Lesson:* the first error bounds changed with the step of the numerical
@@ -653,6 +657,13 @@ carries is a stricter test of a model than plotting it.
 counted the flat pocket and not the edge, where grazing modes spend most of
 their time. Only a comparison with the exact time-dependent answer showed it. A
 formula that looks smooth is not a formula that has been checked.
+
+*Lesson:* a limit blamed on nature was a limit of the model. Averaging over the
+resonances had thrown away what distinguishes one edge from another. Two traps
+on the way, both found by asking whether the error bound converges: a number of
+reflections rounded to an integer jumped exactly at the radius studied and gave
+errors 30 times too small, and the closed sum over reflections has resonances
+narrower than any grid.
 
 Write-up:
 

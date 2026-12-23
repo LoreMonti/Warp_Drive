@@ -698,15 +698,14 @@ def plot_acoustic_edge(path, n_steps=800):
 
 def plot_pocket_inference(path):
     """
-    What averaged spectra say about the throat of a pocket with B = 2,
-    R~ = 40 and an edge 3.65 wide (10-90%), in units of xi_out, for
-    records of two round trips.
+    What records of two round trips say about the throat of a pocket with
+    B = 2, R~ = 40 and an edge 3.65 wide (10-90%), in units of xi_out.
 
     Left: smallest standard error on the throat against the number of
-    runs, from the comb alone and with spectra at three radii. Right:
-    the throat found in noiseless data of three shapes of the edge, for
-    the shape the fit assumes, with the error for 1000 runs; the dashed
-    lines are the true values. Every fit is perfect within the noise.
+    runs, from the centre alone and with three points near the edge.
+    Right: the throat found in noiseless data of three shapes of the
+    edge, minus the true one, against how much worse than the true shape
+    the assumed one fits 1000 runs; the number is the assumed order.
     """
 
     # local imports keep viz free of a hard dependency on the solver
@@ -722,40 +721,44 @@ def plot_pocket_inference(path):
     fig, (left, right) = dark_figure(1, 2, figsize=(13.0, 4.8))
     truth = np.array([2.0, 40.0, thickness(3), 0.0])
     runs = np.logspace(1.7, 4.3, 30)
-    for where, name, colour in (((), "comb alone", TRACER),
-                                (radii, "comb and edge", ACCENT)):
+    for where, name, colour in (((), "centre alone", TRACER),
+                                (radii, "centre and three points", ACCENT)):
         error = PocketExperiment(320.0, where, runs=1).bounds(truth)[1]
         left.loglog(runs, error / np.sqrt(runs), color=colour, lw=2.0,
                     label=name)
-    left.axhline(2.0, color=FG, lw=1.0, ls="--")
-    left.text(runs[-1], 2.1, "spread over the shape of the edge",
-              color=FG, fontsize=8, ha="right")
     left.set_xlabel("number of runs averaged, N")
     left.set_ylabel(r"error on the throat  [$\xi_\mathrm{out}$]")
     left.set_title("Smallest error of any unbiased method", fontsize=10)
 
+    models = {n: PocketExperiment(320.0, radii, order=n) for n in orders}
+    error = models[3].bounds(truth)[1]
+    right.axhspan(-error, error, color=FG, alpha=0.12, lw=0.0)
+    right.axvline(9.0, color=FG, lw=1.0, ls="--")
+    right.text(9.7, 0.7, "rejected by\n1000 runs", color=FG, fontsize=8)
     colours = plt.get_cmap("plasma")(np.linspace(0.2, 0.85, 3))
-    for shift, true_order, colour in zip((-0.12, 0.0, 0.12), (3, 5, 10),
-                                         colours):
-        source = PocketExperiment(320.0, radii, order=true_order)
+    for true_order, colour in zip((3, 5, 10), colours):
         actual = np.array([2.0, 40.0, thickness(true_order), 0.0])
-        data = source.spectra(actual)
-        found, errors = [], []
-        for order in orders:
-            model = PocketExperiment(320.0, radii, order=order)
-            fit = model.fit(data, model.scan([(2.0, 40.0,
-                                               thickness(order))]))
-            found.append(fit.throat)
-            errors.append(model.bounds(fit.parameters)[1])
-        right.axhline(source.throat(actual), color=colour, lw=1.0, ls="--")
-        right.errorbar(np.arange(len(orders)) + shift, found, errors,
-                       color=colour, fmt="o", ms=5, capsize=3,
-                       label=f"true edge of order {true_order}")
-    right.set_xticks(range(len(orders)), [str(n) for n in orders])
-    right.set_xlabel("order of the edge assumed by the fit")
-    right.set_ylabel(r"throat found  [$\xi_\mathrm{out}$]")
-    right.set_title("The throat depends on the assumed shape,\n"
-                    "and no fit reveals the wrong one", fontsize=10)
+        data = models[true_order].covariance(actual)
+        place = orders.index(true_order)
+        # away from the true order, each fit starts from the previous one
+        for path_of_orders in (orders[place + 1:], orders[:place][::-1]):
+            near = actual[:3]
+            for order in path_of_orders:
+                model = models[order]
+                fit = model.fit(data, model.scan([near]))
+                near = fit.parameters[:3]
+                shift = fit.throat - models[true_order].throat(actual)
+                right.plot(fit.misfit, shift, "o", ms=6, color=colour)
+                right.annotate(str(order), (fit.misfit, shift), color=FG,
+                               xytext=(6, 4), textcoords="offset points",
+                               fontsize=8)
+        right.plot([], [], "o", color=colour,
+                   label=f"true edge of order {true_order}")
+    right.set_xscale("log")
+    right.set_xlabel(r"$\Delta\chi^2$ of the wrong shape, 1000 runs")
+    right.set_ylabel(r"throat found $-$ true  [$\xi_\mathrm{out}$]")
+    right.set_title("A wrong shape of the edge that moves the throat much\n"
+                    "also fits visibly worse", fontsize=10)
     for axes in (left, right):
         dark_axes(axes)
     _legend(left, loc="lower left")

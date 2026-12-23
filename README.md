@@ -203,12 +203,13 @@ evanescent wave grows by $e^{100}$ across the edge, on a plane step matched
 separately in the tests, on the dispersive correction published by Mayoral,
 Fabbri and Rinaldi (2011), and on the hydrodynamic limit $\xi \to 0$, which pins
 the weights $n$ and the term $2c_s^2\sigma$.
-For `inference.py` the Fisher information is checked against the curvature of the
-likelihood, coded separately, the noise against its law, and the fit both
+For `inference.py` the covariance of the data is checked against white noise
+driven through the pocket step by step in time, and against the steady comb for
+a long record; the Fisher information against the curvature of the likelihood,
+coded separately; the simulated data against the Wishart law; and the fit both
 without noise, where it must return the pocket, and with it, where its errors
-and its misfit must be the chi-squared variables theory predicts. One test pins
-a limit: data from another shape of the edge are fitted perfectly, with the
-wrong throat.
+must be the chi-squared variable theory predicts. One test pins which shapes of
+the edge the data can tell apart.
 
 ### Where the physics comes from
 
@@ -733,25 +734,38 @@ Viermann et al. So the comb is short of present experiments by a factor of 2 to
 ![The darker edge against the width of the transition and the length of the record](images/readme/acoustic_edge.png)
 
 **Reading the pocket from its spectra.** The inverse problem: given noisy
-spectra, find $B$, $\tilde R$, the thickness $\tilde\Delta$ of the edge and, from
-them, the throat. A periodogram averaged over $N$ runs follows a Gamma
-distribution around its mean $S_j$, so the likelihood is known, and with it the
-smallest error any unbiased method can reach:
+data, find $B$, $\tilde R$, the thickness $\tilde\Delta$ of the edge and, from
+them, the throat. The source is switched on, its front reaches the pocket at
+$t = 0$, and the field is recorded up to $T$ at the centre and at three points
+near the edge. The data are the Fourier amplitudes of each record, multiplied in
+pairs and averaged over $N$ runs: a matrix $\hat C$, whose diagonal holds the
+spectra. If $g_m(\rho, t)$ is the response of a partial wave to a pulse, its
+expected value is
 
 ```math
--\ln L = N\sum_j\left[\ln S_j + \frac{y_j}{S_j}\right], \qquad F_{ab} = N\sum_j \frac{\partial\ln S_j}{\partial\theta_a}\frac{\partial\ln S_j}{\partial\theta_b}, \qquad \sigma_a \ge \sqrt{(F^{-1})_{aa}}
+C_{pq} = \sum_m \frac{\epsilon_m}{T}\int_0^T H_t^{(m)}(\rho_p, \omega_p)\,H_t^{(m)}(\rho_q, \omega_q)^*\,e^{-i(\omega_p - \omega_q)t}\,dt + \sigma^2\delta_{pq}, \qquad H_t^{(m)}(\rho, \omega) = \int_0^t g_m(\rho, t')\,e^{i\omega t'}\,dt'
 ```
 
-`inference.PocketExperiment` computes both and fits by weighted least squares.
+It holds the comb, the slow filling of the edge and the correlations: the points
+see the same waves, and in a record that begins with the switch-on neighbouring
+frequencies are not independent either. The amplitudes are Gaussian, so the
+likelihood is known, and with it the smallest error any unbiased method can
+reach:
+
+```math
+-\ln L = N\left[\ln\det C + \mathrm{tr}\left(C^{-1}\hat C\right)\right], \qquad F_{ab} = N\,\mathrm{tr}\left(C^{-1}\frac{\partial C}{\partial\theta_a}C^{-1}\frac{\partial C}{\partial\theta_b}\right), \qquad \sigma_a \ge \sqrt{(F^{-1})_{aa}}
+```
+
+`inference.PocketExperiment` computes both and fits by maximum likelihood.
 For $B = 2$, $`\tilde R = 40\,\xi`$, the edge $`3.6\,\xi`$ wide, records of two round
 trips and a detection noise of a tenth of the incident intensity, 64 simulated
 experiments give:
 
 | data | runs | smallest error on the throat | error of the fit |
 | :--- | :--- | :--- | :--- |
-| comb | 1000 | 0.55 ξ | 0.53 ξ |
-| comb and three radii | 1000 | 0.41 ξ | 0.41 ξ |
-| comb and three radii | 5000 | 0.19 ξ | 0.18 ξ |
+| centre | 1000 | 0.56 ξ | 0.55 ξ |
+| centre and three points | 1000 | 0.16 ξ | 0.15 ξ |
+| centre and three points | 5000 | 0.07 ξ | 0.07 ξ |
 
 on a throat of $`45.9\,\xi`$, where the pocket without one would have $`80\,\xi`$. The
 fit is already as good as any method can be, which is why there is no machine
@@ -760,20 +774,22 @@ written or the model is slow, and neither is true. What the fit does need is a
 grid of starting points, since every way of matching the resonances is a
 minimum.
 
-The real limit is the model. An edge of a different shape, the same width but
-another order of the polynomial, is fitted perfectly by the wrong shape (misfit
-below 0.3 for 40 degrees of freedom), and the throat comes out up to $`2\,\xi`$
-off, about five times the error for 1000 runs. An extra parameter for the shape
-would not help, because the data do not constrain it. So the spectra establish that there is a
-throat, and measure $B$ to 1% and the throat to about 4%, but more runs do not
-improve on that unless the profile of the condensate is measured independently.
-The spectra near the edge are averages over the resonances here too, while a
-real record would also resolve their comb.
-Albuquerque, Völkel, Kokkotas and Bezerra (2023, 2024) meet the same
-non-uniqueness when they reconstruct the potential of an analogue vortex from
-its resonances.
+The model of the edge matters more than the noise. Its shape is not known in
+advance, so data from an edge of one polynomial order were fitted with others,
+all parameters free. Each partial wave turns at a different depth and feels the
+edge differently, so the data do tell shapes apart: with 1000 runs a wrong order
+that moves the throat by $`0.5\,\xi`$ or more fits worse by
+$\Delta\chi^2 \gt 25$. Neighbouring orders are not separated so well: 4 in place
+of 3 costs only $\Delta\chi^2 = 6$ and moves the throat by $`0.17\,\xi`$, 7 in
+place of 5 costs 11 and moves it by $`0.45\,\xi`$. The throat is then known to
+about 1%, shape included, and more runs improve both. This holds within one
+family of edges, with a uniform condensate around them and a source that is
+white and isotropic; an independent measurement of the density profile would
+replace the assumption. Albuquerque, Völkel, Kokkotas and Bezerra (2023, 2024)
+find that the resonances of an analogue vortex alone do not fix its potential;
+here the points off centre and the switch-on add what the resonances lack.
 
-![Error on the throat against the number of runs, and the throat found for each assumed shape of the edge](images/readme/acoustic_inference.png)
+![Error on the throat against the number of runs, and the shift of the throat against the misfit of each assumed shape of the edge](images/readme/acoustic_inference.png)
 
 What is left out: the transonic flow that would make a
 horizon (a comb needs only a stationary source of phonons), and the full
