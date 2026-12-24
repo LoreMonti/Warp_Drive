@@ -21,6 +21,7 @@ from warpdrive import (                                     # noqa: E402
 )
 from warpdrive.constants import C_LIGHT                     # noqa: E402
 from warpdrive.viz import (                                 # noqa: E402
+    paper_style,
     plot_all,
     plot_acoustic_pocket,
     plot_curvature_bound,
@@ -191,3 +192,42 @@ def test_pocket_cavity_figure_renders(tmp_path):
 def test_acoustic_pocket_figure_renders(tmp_path):
     plot_acoustic_pocket(str(tmp_path / "acoustic.png"), n_steps=300)
     assert (tmp_path / "acoustic.png").stat().st_size > 10_000
+
+
+def test_paper_style_changes_the_look_and_not_the_data(tmp_path, monkeypatch):
+    """
+    The same plot, dark and in print: white background and the requested
+    width in print, identical curves in both, and the dark style back
+    afterwards, also when a figure fails.
+    """
+
+    import matplotlib.pyplot as plt
+
+    kept = []
+    monkeypatch.setattr(plt, "close", kept.append)
+    broeck = BroeckMetric(speed=10.0 * C_LIGHT)
+
+    plot_pocket_throat(broeck, tmp_path / "dark.png")
+    with pytest.raises(ZeroDivisionError):
+        with paper_style(3.4):
+            plot_pocket_throat(broeck, tmp_path / "paper.png")
+            1 / 0
+    plot_pocket_throat(broeck, tmp_path / "again.png")
+    dark, paper, _ = kept
+    monkeypatch.undo()
+
+    corners = [plt.imread(tmp_path / f"{name}.png")[0, 0, :3].mean()
+               for name in ("dark", "paper", "again")]
+    assert corners[0] < 0.1 and corners[1] == 1.0
+    assert (tmp_path / "again.png").read_bytes() == (
+        tmp_path / "dark.png").read_bytes()
+    assert paper.get_size_inches()[0] == pytest.approx(3.4)
+    for one, other in zip(dark.axes, paper.axes):
+        assert len(one.lines) == len(other.lines) > 0
+        for a, b in zip(one.lines, other.lines):
+            np.testing.assert_array_equal(a.get_xydata(), b.get_xydata())
+            # nothing pale may survive on white
+            assert np.dot(matplotlib.colors.to_rgb(b.get_color()),
+                          (0.2126, 0.7152, 0.0722)) < 0.6
+    for figure in kept:
+        plt.close(figure)

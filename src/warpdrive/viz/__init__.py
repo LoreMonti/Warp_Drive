@@ -20,9 +20,11 @@ from .figures import (
     plot_shell_3d,
 )
 from .sky import plot_offcentre_sky, plot_sky, plot_sky_mapping
+from .style import paper_style
 
 __all__ = [
     "animate_flyby",
+    "paper_style",
     "plot_all",
     "plot_energy_density",
     "plot_expansion_scalar",
