@@ -5,7 +5,7 @@
 # functions, flux conservation across the throat, the Fabry-Perot
 # relation between the resonances and the single-pass transmission, the
 # closed-cavity theorem (every partial wave fills the pocket on average),
-# and the ray limit of the filling.
+# the ray limit of the filling, and the filling by a thermal flux.
 #
 # Author: Lorenzo Monti
 # ==========================================================
@@ -16,7 +16,7 @@ import mpmath as mp
 import numpy as np
 import pytest
 
-from warpdrive import BroeckMetric
+from warpdrive import BroeckMetric, horizon_surface_gravity
 from warpdrive.constants import C_LIGHT
 from warpdrive.waves import PocketWaves, bright_fraction, riccati_bessel
 
@@ -246,3 +246,89 @@ def test_filling_follows_the_wave_equation(pocket):
                                                 trips * trip / C_LIGHT,
                                                 lmax=44)
         assert model == pytest.approx(exact, rel=0.02)
+
+
+def planck_response(waves, kappa, trips):
+    """
+    Exact energy at the centre, up to each number of round trips, of a
+    flux with a Planck spectrum switched on when its front reaches the
+    neck: the l = 0 sum over reflections of the previous test.
+    """
+
+    trip = 2.0 * waves.pocket_radius
+    step = 2.0 * np.pi / (32.0 * trip)
+    k = np.arange(0.5, 20.0 * kappa / (2.0 * np.pi) / step) * step
+    x = 2.0 * np.pi * k / kappa
+    planck = x ** 3 / np.expm1(x)
+    planck /= planck.sum()
+    incoming, outgoing = (f[0] for f in waves.crossing([0], k))
+    back = -np.conj(outgoing) / incoming
+    wave = (np.sqrt(planck) / incoming
+            * np.exp(1j * k * waves.outer_radius))
+    n_t = 8 * k.size
+    power = np.zeros(n_t)
+    for _ in range(20):
+        power += np.abs(np.fft.fft(wave, n_t)) ** 2
+        wave = wave * back
+    early = n_t // 4
+    energy = np.cumsum(np.roll(power / n_t, early))[early:]
+    return np.array([energy[int(t * trip * step * n_t / (2.0 * np.pi))]
+                     for t in trips])
+
+
+def test_thermal_flux_reaches_the_centre_late(waves, pocket):
+    """
+    At the centre only l = 0 matters. Behind the sharp throat of the
+    default pocket most of a thermal flux with Xi = 3 lies below k_b, so
+    the centre fills over many round trips; compared with the exact
+    response, which does not use fill_time.
+    """
+
+    kappa = horizon_surface_gravity(pocket)
+    trips = np.array([1.0, 2.0, 5.0, 10.0])
+    trip = 2.0 * waves.pocket_radius / C_LIGHT
+    seen = waves.thermal_intensity(0.0, kappa, trips * trip)
+    np.testing.assert_allclose(seen, planck_response(waves, kappa, trips),
+                               atol=0.02)
+    assert 0.2 < seen[1] < 0.6
+    assert waves.thermal_intensity(0.0, kappa, 1.0e4 * trip) > 0.999
+
+
+def test_s_wave_barrier_is_the_curvature_of_the_throat(waves, pocket):
+    """
+    k_b separates reflected from transmitted s-waves, and a smoother
+    corner lowers it: the centre is then reached sooner by the same flux.
+    """
+
+    k_b = waves.throat_wavenumber()
+    low, high = waves.transmission([0], [0.3 * k_b, 2.0 * k_b])[0]
+    assert low < 0.2 and high > 0.95
+
+    smooth = PocketWaves(BroeckMetric(speed=10.0 * C_LIGHT, order=5), 4000)
+    assert smooth.throat_wavenumber() < 0.5 * k_b
+    kappa = horizon_surface_gravity(pocket)
+    trip = 2.0 * waves.pocket_radius / C_LIGHT
+    assert (smooth.thermal_intensity(0.0, kappa, trip)
+            > 2.0 * waves.thermal_intensity(0.0, kappa, trip))
+
+
+def test_hot_flux_recovers_the_ray_limit(pocket):
+    """Xi well above k_b A_min: the centre at once, off centre the rays."""
+
+    waves = PocketWaves(pocket, n_steps=2000)
+    _, throat = pocket.throat()
+    trip = 2.0 * waves.pocket_radius / C_LIGHT
+    kappa = 5.0 * horizon_surface_gravity(pocket)
+    assert waves.thermal_intensity(0.0, kappa, 2.0 * trip) > 0.95
+    seen = waves.thermal_intensity(30.0, 0.5 * kappa, 5.0 * trip, n_k=60)
+    assert seen == pytest.approx(bright_fraction(30.0, throat), rel=0.1)
+
+
+def test_thermal_intensity_near_the_centre_joins_the_centre(waves, pocket):
+    """rho -> 0 with every l kept must give the l = 0 result at rho = 0."""
+
+    kappa = horizon_surface_gravity(pocket)
+    times = np.array([0.0, 3.0, 30.0]) * 2.0 * waves.pocket_radius / C_LIGHT
+    np.testing.assert_allclose(
+        waves.thermal_intensity(1.0e-3, kappa, times, n_k=60),
+        waves.thermal_intensity(0.0, kappa, times, n_k=60), atol=1e-4)

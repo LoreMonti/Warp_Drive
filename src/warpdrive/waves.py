@@ -14,7 +14,8 @@
 # The pocket has no exit on the far side: it is a closed cavity, and in a
 # steady state every partial wave fills it to the intensity outside,
 # whatever the throat transmits. The throat only sets how long the
-# filling takes.
+# filling takes: for l > 0 through the centrifugal term, and for l = 0,
+# the only wave that reaches the centre, through A''/A alone.
 #
 # Author: Lorenzo Monti
 # ==========================================================
@@ -197,11 +198,13 @@ class PocketWaves:
         """
 
         a_j, c_j, a_y, c_y = self.transfer(ells, ks)
-        alpha = a_j - 1j * a_y
-        gamma = c_j - 1j * c_y
-        # alpha hat j + gamma hat y = I hat h^- + O hat h^+
-        incoming = 0.5 * (alpha + 1j * gamma)
-        outgoing = 0.5 * (alpha - 1j * gamma)
+        # l >> k A_min overflows: transmission() reads that as zero
+        with np.errstate(over="ignore", invalid="ignore"):
+            alpha = a_j - 1j * a_y
+            gamma = c_j - 1j * c_y
+            # alpha hat j + gamma hat y = I hat h^- + O hat h^+
+            incoming = 0.5 * (alpha + 1j * gamma)
+            outgoing = 0.5 * (alpha - 1j * gamma)
         return incoming, outgoing
 
     def transmission(self, ells, ks):
@@ -211,6 +214,16 @@ class PocketWaves:
         with np.errstate(over="ignore", invalid="ignore"):
             gamma = 1.0 / np.abs(incoming) ** 2
         return np.nan_to_num(gamma, nan=0.0, posinf=0.0)
+
+    def throat_wavenumber(self):
+        """
+        k_b = sqrt(max A''/A) [m^-1], the height of the barrier l = 0 meets.
+        The s-wave has no centrifugal term, but below k_b the curvature of
+        the throat reflects it. It grows with the sharpness of the corner:
+        for a corner of curvature radius r_c, k_b ~ 1 / sqrt(r_c A_min).
+        """
+
+        return math.sqrt(float(np.max(self._curvature)))
 
     def round_trip(self, ells, ks):
         """
@@ -248,7 +261,7 @@ class PocketWaves:
         """
 
         gamma = np.clip(self.transmission(ells, ks), 0.0, 1.0 - 1.0e-15)
-        with np.errstate(divide="ignore"):
+        with np.errstate(divide="ignore", invalid="ignore"):
             return self.round_trip(ells, ks) / -np.log1p(-gamma)
 
     def filled_intensity(self, rho, ks, t, lmax=None):
@@ -275,6 +288,48 @@ class PocketWaves:
         with np.errstate(over="ignore", invalid="ignore"):
             filled = -np.expm1(-t / self.fill_time(ells, ks))
         return np.sum(weights * np.nan_to_num(filled, nan=0.0), axis=0)
+
+    def thermal_intensity(self, rho, kappa, times, n_k=240):
+        """
+        `filled_intensity` for a thermal flux at the Hawking temperature
+        T_H = hbar c kappa / (2 pi k_B): its average over the Planck
+        spectrum of the energy,
+
+            S_T = int S x^3 / (e^x - 1) dx / int x^3 / (e^x - 1) dx,
+            x = hbar w / (k_B T_H) = 2 pi k / kappa = k A_min / Xi,
+
+        by the midpoint rule on 0 < x < 20. Still an average over the
+        resonances, so the spectrum must hold many of them, spaced by
+        pi / P: the result is not meaningful for kappa P of order 1.
+        The flux is taken as isotropic, like in `filled_intensity`.
+
+        rho   : proper distance from the centre [m], 0 included
+        kappa : surface gravity of the rear horizon [m^-1], as given by
+                `horizon_surface_gravity`
+        times : seconds since the flux is switched on, scalar or array
+        """
+
+        x = 20.0 * (np.arange(n_k) + 0.5) / n_k
+        ks = kappa * x / (2.0 * math.pi)
+        planck = x ** 3 / np.expm1(x)
+        planck /= planck.sum()
+
+        if rho == 0.0:
+            ells, weights = np.array([0]), planck[None, :]
+        else:
+            lmax = int(ks[-1] * rho) + 40
+            ells = np.arange(lmax + 1)
+            j, _, _, _ = riccati_bessel(lmax, ks * rho)
+            weights = (planck * (2.0 * ells[:, None] + 1.0)
+                       * (j / (ks * rho)) ** 2)
+        tau = self.fill_time(ells, ks)
+
+        times = np.asarray(times, dtype=float)
+        with np.errstate(over="ignore", invalid="ignore"):
+            seen = [np.sum(weights * np.nan_to_num(-np.expm1(-t / tau),
+                                                   nan=0.0))
+                    for t in times.ravel()]
+        return np.reshape(seen, times.shape)
 
 
 def bright_fraction(rho, throat_radius):

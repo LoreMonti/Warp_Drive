@@ -458,13 +458,16 @@ def plot_pocket_cavity(metric, path, n_steps=4000, n_k=20000):
     each falling off once l exceeds k A_min. Centre: the interior weight
     1/N_0 of the s-wave, the only one reaching the centre, a Fabry-Perot
     comb whose running average stays at 1: no steady-state shielding.
-    Right: intensity a time t after a stationary flux is switched on,
-    off centre, rising to the bright fraction rays give within a few
-    round trips and then only as trapped modes tunnel in.
+    Right: intensity a time t after a stationary thermal flux at the
+    Hawking temperature of the rear horizon is switched on. The centre
+    fills over tens of round trips, since the curvature of the throat
+    reflects the long waves; off centre the intensity passes through the
+    bright fraction rays give and grows on as trapped modes tunnel in.
     """
 
     # local imports keep viz free of a hard dependency on the solver
-    from ..waves import PocketWaves, bright_fraction, riccati_bessel
+    from ..geodesics import horizon_surface_gravity
+    from ..waves import PocketWaves, bright_fraction
 
     waves = PocketWaves(metric, n_steps=n_steps)
     _, throat = metric.throat()
@@ -500,25 +503,20 @@ def plot_pocket_cavity(metric, path, n_steps=4000, n_k=20000):
     dark_axes(centre)
     _legend(centre, loc="lower right")
 
-    ks = np.linspace(3.0, 3.5, 15)
+    kappa = horizon_surface_gravity(metric)
     times = trip * np.logspace(-0.5, 8.0, 200)
+    right.loglog(times / trip, waves.thermal_intensity(0.0, kappa, times),
+                 color=FG, lw=2.0, label="centre")
     for rho, colour in ((30.0, TRACER), (60.0, ACCENT)):
-        lmax = int(ks.max() * rho) + 40
-        ell_range = np.arange(lmax + 1)
-        j, _, _, _ = riccati_bessel(lmax, ks * rho)
-        weights = (2.0 * ell_range[:, None] + 1.0) * (j / (ks * rho)) ** 2
-        tau = waves.fill_time(ell_range, ks)
-        with np.errstate(over="ignore", invalid="ignore"):
-            filled = [np.mean(np.sum(weights * np.nan_to_num(
-                -np.expm1(-t / tau), nan=0.0), axis=0)) for t in times]
-        right.loglog(times / trip, filled, color=colour, lw=2.0,
-                     label=f"rho = {rho:g} m")
+        right.loglog(times / trip,
+                     waves.thermal_intensity(rho, kappa, times, n_k=120),
+                     color=colour, lw=2.0, label=f"rho = {rho:g} m")
         right.axhline(bright_fraction(rho, throat), color=colour, lw=1.0,
                       ls="--")
     right.axhline(1.0, color=FG, lw=0.8, ls=":", label="filled cavity")
     right.set_xlabel("time since the flux is switched on  [round trips]")
     right.set_ylabel("intensity / incident intensity")
-    right.set_title("Off centre: the ray limit (dashed), then slow tunnelling")
+    right.set_title("Thermal flux: a late centre, rays (dashed) off it")
     dark_axes(right)
     _legend(right, loc="lower right")
 

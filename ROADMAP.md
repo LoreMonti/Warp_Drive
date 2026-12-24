@@ -484,6 +484,7 @@ Theory:
       throat only sets the filling time $`\tau_\ell \approx t_\mathrm{rt}/\Gamma_\ell`$
 - [x] Ray limit: off centre, after a few round trips, the lit fraction
       $`1 - \sqrt{1 - (A_\mathrm{min}/\rho)^2}`$; at the centre no delay at all
+      (corrected below: true for short waves only)
 
 Code and tests:
 
@@ -497,9 +498,11 @@ Code and tests:
       the chord made grazing modes fill at once and lit the pocket near its edge
       (at $`0.9\,P`$ after two round trips, 0.0052 instead of 0.0006). The figure,
       drawn at 30 and 60 m out of 110, is unchanged
-- [ ] Weight the filling with the Planck spectrum at $T_H$ and with the
-      directional flux of the rear horizon, mapped through the sky of
-      section 2
+- [x] Planck spectrum at $T_H$ in the filling (`thermal_intensity`), checked at
+      the centre against the exact response; `throat_wavenumber` for the
+      barrier $`k_b = \sqrt{\max(A''/A)}`$ that $\ell = 0$ meets
+- [ ] Directional flux of the rear horizon in the filling, mapped through the
+      sky of section 2
 - [x] Fix: `horizon_offset` returned None, as if subluminal, for an
       unresolvable wall at exactly $v_s = 2c$
 
@@ -507,7 +510,9 @@ What section 4 found: the question in the title has a short answer. The
 throat cannot shield the pocket in a steady state, because a closed cavity
 fills to the intensity outside for every partial wave; it only delays the
 filling, by $`t_\mathrm{rt}/\Gamma_\ell`$. The crew at the centre is never
-shielded; off centre the shielding is the ray result, a lit fraction
+shielded, and is reached at once if the flux is short-waved compared with the
+corner of the throat, $`k \gg k_b`$; with the default pocket at $\Xi \approx 3$ it is
+not, and the centre takes 21 round trips to reach 90%. Off centre the shielding is the ray result, a lit fraction
 $`\simeq (A_\mathrm{min}/\rho)^2/2`$, for times shorter than the tunnelling of
 the trapped modes. For a bubble within the quantum inequalities
 $\Xi \sim 10^{17}$ and rays are exact; wave effects matter only at
@@ -518,7 +523,11 @@ the acoustic analogue of section 5.
 black hole, but the pocket has no far side. A prototype of the solver showed
 interior averages of 1 for modes that should have been dark, and the
 Fabry–Pérot average explained why. Checking what the steady state is before
-computing a greybody factor would have saved the detour.
+computing a greybody factor would have saved the detour. Later the Planck
+spectrum showed a second slip: "no delay at the centre" had been read off a
+figure drawn at $`k A_\mathrm{min} \approx 36`$, above the barrier, where the
+thermal flux of the default pocket hardly has any energy. A frequency chosen
+for a figure is an assumption too.
 
 Write-up:
 
@@ -535,7 +544,7 @@ only if $\ell \lesssim \omega R_\mathrm{throat}/c$. For the default bubble
 $\Xi \approx 3$ and the wave calculation is needed; for the 1999 configuration
 $\Xi \sim 10^{17}$ and the ray result applies, which predicts a lit fraction of
 order $(R_\mathrm{throat}/\ell_0)^2/2$, about $10^{-30}$ a metre from the centre,
-until the trapped modes tunnel in, and none at all at the centre.
+until the trapped modes tunnel in, and no shielding at all at the centre.
 
 ## 5. An acoustic Van Den Broeck bubble
 

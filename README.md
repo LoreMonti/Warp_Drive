@@ -183,7 +183,9 @@ wrongly), on the Fabry–Pérot peak height against the single-pass transmission
 and on the closed-cavity average of 1 for open and tunnelling modes alike. The
 round trips of all the modes must add up to the volume of the pocket, and the
 lit fraction must fall all the way to its edge. The filling law is compared with
-the exact response of the wave equation to a flux switched on.
+the exact response of the wave equation to a flux switched on, also for a
+thermal flux at the centre, where the two agree to better than 0.02; a hotter
+flux and a smoother corner must bring back the ray limit.
 The phonon rays of `acoustic.py` are checked against the arcsine law of the
 radial travel time, against a sympy derivation of the curvature of the
 optical metric from its Christoffel symbols, and on the conservation of
@@ -586,14 +588,37 @@ t_\mathrm{rt} = \frac{2P}{c}\left[u'^2 - \frac{u\,u'}{x} + \left(1 - \frac{\ell(
 
 which for short waves is the time a ray takes along its chord and back.
 
-At the centre only $\ell = 0$ reaches, it crosses the throat, and the crew is
-reached at once: the view from the centre of section 2 already showed every
-direction there opens onto the outside sky. Off centre, at proper distance
+The flux is thermal, so the filling is averaged over the Planck spectrum of its
+energy, which depends on the temperature only through $\Xi$:
+
+```math
+S_T(\rho, t) = \frac{\displaystyle\int S(\rho, t; k)\,\frac{x^3}{e^x - 1}\,dx}{\displaystyle\int \frac{x^3}{e^x - 1}\,dx}, \qquad x = \frac{\hbar\omega}{k_B T_H} = \frac{k A_\mathrm{min}}{\Xi}, \qquad \Xi = \frac{\kappa A_\mathrm{min}}{2\pi}
+```
+
+At the centre only $\ell = 0$ reaches. Every direction there opens onto the
+outside sky, as section 2 showed, so rays would arrive at once. Waves do not
+always: without a centrifugal term, $\ell = 0$ still meets the curvature of the
+throat, which reflects the waves longer than
+
+```math
+k_b = \sqrt{\max\left(A''/A\right)} \sim \frac{1}{\sqrt{r_c\,A_\mathrm{min}}}
+```
+
+with $r_c$ the curvature radius of the corner. The default pocket has a sharp
+one, $`k_b A_\mathrm{min} = 25`$, while the thermal flux at $10c$ peaks at
+$`2.8\,\Xi \approx 9`$. The centre therefore reaches 43% of the outside intensity
+after two round trips, 90% after 21, and then all of it. For a bubble that
+satisfies the quantum inequalities the flux peaks about $10^8$ times above $k_b$,
+even with a corner of ten Planck lengths, and the crew at the centre is reached
+at once.
+
+Off centre, at proper distance
 $\rho$, the modes with $\ell \lt k A_\mathrm{min}$ fill within a few round trips
 and give the lit fraction rays predict, $`1 - \sqrt{1 - (A_\mathrm{min}/\rho)^2}`$;
 the rest tunnel in on times that grow exponentially with $\ell$ (right panel).
-For the default pocket ($\Xi = \kappa A_\mathrm{min}/2\pi \approx 3$ at $10c$)
-this is visible. For a bubble that satisfies the quantum inequalities,
+For the default pocket ($\Xi \approx 3$ at $10c$) the thermal intensity at 30 m
+is 2.4% after two round trips, reaches the 7.2% of rays after 20, and is 11%
+after 100. For a bubble that satisfies the quantum inequalities,
 $\Xi \sim 10^{17}$, the ray result holds for any realistic time, and the wave
 calculation adds nothing to it.
 
