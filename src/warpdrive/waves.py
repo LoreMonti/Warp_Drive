@@ -220,7 +220,10 @@ class PocketWaves:
         k_b = sqrt(max A''/A) [m^-1], the height of the barrier l = 0 meets.
         The s-wave has no centrifugal term, but below k_b the curvature of
         the throat reflects it. It grows with the sharpness of the corner:
-        for a corner of curvature radius r_c, k_b ~ 1 / sqrt(r_c A_min).
+        k_b = 1 / r_c when A''/A is the largest curvature component, with
+        r_c the curvature radius of the quantum-inequality check. Waves
+        above k_b always cross; a corner much thinner than the wavelength
+        also lets longer ones through, since only the jump of A' counts.
         """
 
         return math.sqrt(float(np.max(self._curvature)))
@@ -330,6 +333,74 @@ class PocketWaves:
                                                    nan=0.0))
                     for t in times.ravel()]
         return np.reshape(seen, times.shape)
+
+
+def s_wave_transmission(metric, ks, cut=300.0, n_steps=20000):
+    """
+    Gamma_0(k) of the throat for pockets of any inflation factor.
+
+    `PocketWaves` starts at the edge of the flat pocket, which for
+    alpha = 1e17 or 1e34 is out of reach: the transition then holds of
+    order k P oscillations. But A''/A falls off as B grows, so for l = 0
+    the wave is already free well inside the transition. Start there, at
+    B = cut, with the ingoing wave exp(-i k l) and carry it out by RK4 in
+    r, with du/dr = B du/dl. For 1 + alpha <= cut the start is the edge of
+    the pocket and nothing is neglected.
+
+    ks : wavenumbers [m^-1]; B k dr must stay small at the start.
+    """
+
+    ks = np.atleast_1d(np.asarray(ks, dtype=float))
+    inner = metric.inner_radius
+    outer = inner + metric.thickness
+    start = inner
+    if 1.0 + metric.alpha > cut:
+        # B falls monotonically across the transition: bisect B = cut
+        low, high = inner, outer
+        for _ in range(60):
+            start = 0.5 * (low + high)
+            if metric._profiles(np.array([start]))[1][0] > cut:
+                low = start
+            else:
+                high = start
+
+    h = (outer - start) / n_steps
+    r = start + 0.5 * h * np.arange(2 * n_steps + 1)
+    r[0] += 1.0e-9 * h
+    _, B, first, second = metric._profiles(r)
+    curvature = ((second * r + 2.0 * first) / B
+                 - (first * r + B) * first / B ** 2) / (B ** 2 * r)
+
+    def rhs(i, u, du):
+        return B[i] * du, B[i] * (curvature[i] - ks ** 2) * u
+
+    u, du = np.ones(len(ks), dtype=complex), -1j * ks
+    for n in range(n_steps):
+        i = 2 * n
+        a1, b1 = rhs(i, u, du)
+        a2, b2 = rhs(i + 1, u + 0.5 * h * a1, du + 0.5 * h * b1)
+        a3, b3 = rhs(i + 1, u + 0.5 * h * a2, du + 0.5 * h * b2)
+        a4, b4 = rhs(i + 2, u + h * a3, du + h * b3)
+        u = u + h / 6.0 * (a1 + 2.0 * a2 + 2.0 * a3 + a4)
+        du = du + h / 6.0 * (b1 + 2.0 * b2 + 2.0 * b3 + b4)
+    return 1.0 / np.abs(0.5 * (u - du / (1j * ks))) ** 2
+
+
+def centre_filling(metric, kappa, trips, n_k=240, **options):
+    """
+    Intensity at the centre, relative to a thermal flux of surface gravity
+    kappa [m^-1], after `trips` round trips 2 P / c: `thermal_intensity` at
+    rho = 0 for pockets of any inflation factor, from
+    `s_wave_transmission` (which takes the options). It needs k P >> 1.
+    """
+
+    x = 20.0 * (np.arange(n_k) + 0.5) / n_k
+    planck = x ** 3 / np.expm1(x)
+    planck /= planck.sum()
+    gamma = np.clip(s_wave_transmission(metric, kappa * x / (2.0 * math.pi),
+                                        **options), 0.0, 1.0 - 1.0e-15)
+    trips = np.asarray(trips, dtype=float)
+    return -np.expm1(trips[..., None] * np.log1p(-gamma)) @ planck
 
 
 def bright_fraction(rho, throat_radius):

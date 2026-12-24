@@ -5,7 +5,8 @@
 # functions, flux conservation across the throat, the Fabry-Perot
 # relation between the resonances and the single-pass transmission, the
 # closed-cavity theorem (every partial wave fills the pocket on average),
-# the ray limit of the filling, and the filling by a thermal flux.
+# the ray limit of the filling, the filling by a thermal flux, and the
+# centre of the two pockets of the 1999 paper.
 #
 # Author: Lorenzo Monti
 # ==========================================================
@@ -17,8 +18,9 @@ import numpy as np
 import pytest
 
 from warpdrive import BroeckMetric, horizon_surface_gravity
-from warpdrive.constants import C_LIGHT
-from warpdrive.waves import PocketWaves, bright_fraction, riccati_bessel
+from warpdrive.constants import C_LIGHT, L_PLANCK
+from warpdrive.waves import (PocketWaves, bright_fraction, centre_filling,
+                             riccati_bessel, s_wave_transmission)
 
 
 @pytest.fixture(scope="module")
@@ -332,3 +334,70 @@ def test_thermal_intensity_near_the_centre_joins_the_centre(waves, pocket):
     np.testing.assert_allclose(
         waves.thermal_intensity(1.0e-3, kappa, times, n_k=60),
         waves.thermal_intensity(0.0, kappa, times, n_k=60), atol=1e-4)
+
+
+# --- The two pockets of the 1999 paper ---
+def _paper_pocket(alpha, thickness):
+    return BroeckMetric(speed=10.0 * C_LIGHT, alpha=alpha,
+                        inner_radius=thickness, thickness=thickness,
+                        radius=3.0 * thickness,
+                        sigma=100.0 / thickness, order=80)
+
+
+def _thin_wall_kappa():
+    """
+    kappa = 2 sigma (1 - c / v) at 10c, for a wall of 100 Planck lengths:
+    from f' = -2 sigma f (1 - f) at the horizon, where f = 1 - c / v.
+    """
+
+    return 2.0 * 0.9 / (100.0 * L_PLANCK)
+
+
+def test_thin_wall_kappa_matches_the_horizon(pocket):
+    """The closed form above, on a wall the code can resolve (sigma = 1/m)."""
+
+    assert horizon_surface_gravity(pocket) == pytest.approx(1.8, rel=1e-3)
+
+
+def test_s_wave_transmission_joins_the_full_solver(waves, pocket):
+    ks = np.array([0.3, 0.8, 1.6, 3.0])
+    np.testing.assert_allclose(s_wave_transmission(pocket, ks, n_steps=4000),
+                               waves.transmission([0], ks)[0], rtol=1e-5)
+
+
+def test_s_wave_transmission_does_not_depend_on_the_start():
+    """For alpha = 1e34 the start inside the transition must not matter."""
+
+    pocket = _paper_pocket(1.0e34, 1.0e-32)
+    _, throat = pocket.throat()
+    ks = np.array([3.0, 30.0, 90.0]) / throat
+    np.testing.assert_allclose(
+        s_wave_transmission(pocket, ks, cut=100.0),
+        s_wave_transmission(pocket, ks, cut=1000.0, n_steps=60000),
+        rtol=5e-3)
+
+
+def test_centre_of_the_pocket_that_passes_the_quantum_inequality():
+    """
+    alpha = 1e34, D~ = 1e-32 m satisfies the inequality, and its throat is
+    as small as the thermal wavelength: Xi = 3, and the centre needs some
+    1400 round trips to reach 90%. It is not reached at once.
+    """
+
+    pocket = _paper_pocket(1.0e34, 1.0e-32)
+    kappa = _thin_wall_kappa()
+    _, throat = pocket.throat()
+    assert kappa * throat / (2.0 * math.pi) == pytest.approx(2.97, abs=0.02)
+    seen = centre_filling(pocket, kappa, np.array([20.0, 1300.0, 1550.0]))
+    assert seen[0] == pytest.approx(0.11, abs=0.01)
+    assert seen[1] < 0.9 < seen[2]
+
+
+def test_throat_of_the_printed_parameters_is_transparent():
+    """Eq. (7): Gamma_0 > 0.9 already at k A_min = 90, against 1e17 for the flux."""
+
+    pocket = _paper_pocket(1.0e17, 1.0e-15)
+    _, throat = pocket.throat()
+    low, high = s_wave_transmission(pocket, np.array([9.0, 90.0]) / throat)
+    assert low < 0.05 and high > 0.9
+    assert _thin_wall_kappa() * throat / (2.0 * math.pi) > 1.0e17

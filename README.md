@@ -185,7 +185,10 @@ round trips of all the modes must add up to the volume of the pocket, and the
 lit fraction must fall all the way to its edge. The filling law is compared with
 the exact response of the wave equation to a flux switched on, also for a
 thermal flux at the centre, where the two agree to better than 0.02; a hotter
-flux and a smoother corner must bring back the ray limit.
+flux and a smoother corner must bring back the ray limit. The centre of the two
+pockets of the 1999 paper uses a second solver that starts inside the
+transition: it must agree with the first on the default pocket and not depend on
+where it starts.
 The phonon rays of `acoustic.py` are checked against the arcsine law of the
 radial travel time, against a sympy derivation of the curvature of the
 optical metric from its Christoffel symbols, and on the conservation of
@@ -601,16 +604,31 @@ always: without a centrifugal term, $\ell = 0$ still meets the curvature of the
 throat, which reflects the waves longer than
 
 ```math
-k_b = \sqrt{\max\left(A''/A\right)} \sim \frac{1}{\sqrt{r_c\,A_\mathrm{min}}}
+k_b = \sqrt{\max\left(A''/A\right)}
 ```
 
-with $r_c$ the curvature radius of the corner. The default pocket has a sharp
-one, $`k_b A_\mathrm{min} = 25`$, while the thermal flux at $10c$ peaks at
-$`2.8\,\Xi \approx 9`$. The centre therefore reaches 43% of the outside intensity
-after two round trips, 90% after 21, and then all of it. For a bubble that
-satisfies the quantum inequalities the flux peaks about $10^8$ times above $k_b$,
-even with a corner of ten Planck lengths, and the crew at the centre is reached
-at once.
+which is $1/r_c$ when the radial curvature is the largest component, with $r_c$
+the curvature radius of the quantum-inequality check. The default pocket has a
+sharp corner, $`k_b A_\mathrm{min} = 25`$, while the thermal flux at $10c$ peaks
+at $`2.8\,\Xi \approx 9`$. The centre therefore reaches 43% of the outside intensity
+after two round trips, 90% after 21, and then all of it.
+
+The two parameter sets of the 1999 paper fall on opposite sides, for
+a wall of $10^2$ Planck lengths at $10c$:
+
+| pocket of 100 m | throat | $\Xi$ | centre at 90% after |
+| :--- | :--- | :--- | :--- |
+| eq. (7), $`\tilde\Delta = 10^{-15}`$ m | 1.5e-15 m | 2.6e17 | 1 round trip |
+| the check, $`\tilde\Delta = 10^{-32}`$ m | 1.7e-32 m | 3.0 | about 1400 round trips |
+
+The second is the one that satisfies the quantum inequality with this profile.
+Its throat is as small as the thermal wavelength and reflects most of the flux, so
+its centre is not reached at once, although 1400 round trips last only a
+millisecond. A throat of $10^{-15}$ m can satisfy the inequality too, with the
+sharp corners of the rounded cone: a corner far thinner than the wavelength acts
+as a jump of $A'$, reflects a fraction of order $`(k A_\mathrm{min})^{-2}`$, and
+there the crew at the centre is reached at once. `waves.centre_filling` computes
+the two rows.
 
 Off centre, at proper distance
 $\rho$, the modes with $\ell \lt k A_\mathrm{min}$ fill within a few round trips
@@ -618,9 +636,8 @@ and give the lit fraction rays predict, $`1 - \sqrt{1 - (A_\mathrm{min}/\rho)^2}
 the rest tunnel in on times that grow exponentially with $\ell$ (right panel).
 For the default pocket ($\Xi \approx 3$ at $10c$) the thermal intensity at 30 m
 is 2.4% after two round trips, reaches the 7.2% of rays after 20, and is 11%
-after 100. For a bubble that satisfies the quantum inequalities,
-$\Xi \sim 10^{17}$, the ray result holds for any realistic time, and the wave
-calculation adds nothing to it.
+after 100. For a throat of $10^{-15}$ m, $\Xi \sim 10^{17}$, the ray result holds
+for any realistic time, and the wave calculation adds nothing to it.
 
 ![Transmission of the throat, the cavity comb at the centre, and the filling off centre](images/readme/broeck_cavity.png)
 
@@ -695,8 +712,8 @@ $`0.9\,\tilde R`$ a pocket behind a throat holds 0.71 of the outside intensity
 after two round trips and 0.80 after five, recovering only as the trapped
 modes with $m \gt \omega A_\mathrm{min}$ tunnel in, while a cavity without a
 throat is full at once. The deficit is far smaller than the ray value, because
-here $\Xi \sim 1$: the wave regime that a gravitational pocket within the
-quantum inequalities never reaches. The filling of each mode is counted in round
+here $\Xi \sim 1$: the wave regime that a gravitational pocket reaches only with
+a throat close to the Planck scale. The filling of each mode is counted in round
 trips lasting the delay $`d\varphi/d\omega`$ of a wave that crosses the pocket
 and is thrown back by the edge, time spent inside the edge included.
 

@@ -501,6 +501,9 @@ Code and tests:
 - [x] Planck spectrum at $T_H$ in the filling (`thermal_intensity`), checked at
       the centre against the exact response; `throat_wavenumber` for the
       barrier $`k_b = \sqrt{\max(A''/A)}`$ that $\ell = 0$ meets
+- [x] Centre of the two pockets of the 1999 paper (`s_wave_transmission`,
+      `centre_filling`), which start inside the transition because the pocket
+      itself holds up to $10^{34}$ wavelengths
 - [ ] Directional flux of the rear horizon in the filling, mapped through the
       sky of section 2
 - [x] Fix: `horizon_offset` returned None, as if subluminal, for an
@@ -514,10 +517,11 @@ shielded, and is reached at once if the flux is short-waved compared with the
 corner of the throat, $`k \gg k_b`$; with the default pocket at $\Xi \approx 3$ it is
 not, and the centre takes 21 round trips to reach 90%. Off centre the shielding is the ray result, a lit fraction
 $`\simeq (A_\mathrm{min}/\rho)^2/2`$, for times shorter than the tunnelling of
-the trapped modes. For a bubble within the quantum inequalities
-$\Xi \sim 10^{17}$ and rays are exact; wave effects matter only at
-$\Xi \sim 1$, with walls far too thick for the quantum inequalities, or in
-the acoustic analogue of section 5.
+the trapped modes. For a throat of $10^{-15}$ m $\Xi \sim 10^{17}$ and rays are
+exact. Wave effects matter at $\Xi \sim 1$: for the other parameter set of the
+1999 paper, the one that satisfies the quantum inequality with a throat of
+$10^{-32}$ m, whose centre reaches 90% after about 1400 round trips (a
+millisecond), and in the acoustic analogue of section 5.
 
 *Lesson:* the plan asked for a transmission through the throat as for a
 black hole, but the pocket has no far side. A prototype of the solver showed
@@ -527,7 +531,12 @@ computing a greybody factor would have saved the detour. Later the Planck
 spectrum showed a second slip: "no delay at the centre" had been read off a
 figure drawn at $`k A_\mathrm{min} \approx 36`$, above the barrier, where the
 thermal flux of the default pocket hardly has any energy. A frequency chosen
-for a figure is an assumption too.
+for a figure is an assumption too. The correction had a slip of its own: it said
+that no bubble within the quantum inequalities has a delay at the centre, from
+$`k_b \sim (r_c A_\mathrm{min})^{-1/2}`$, where $r_c$ was the radius of the bend
+of $A(l)$ and not the curvature radius of the inequality, $`k_b = 1/r_c`$. One
+symbol with two meanings survives every check that does not compute the case
+itself.
 
 Write-up:
 
@@ -541,10 +550,11 @@ T_H = \frac{\hbar c\,\kappa}{2\pi k_B}, \qquad \kappa = \frac{v_s}{c}\,\left|f'(
 
 A mode of frequency $\omega$ and angular momentum $\ell$ crosses the throat
 only if $\ell \lesssim \omega R_\mathrm{throat}/c$. For the default bubble
-$\Xi \approx 3$ and the wave calculation is needed; for the 1999 configuration
+$\Xi \approx 3$ and the wave calculation is needed; for eq. (7) of the 1999 paper
 $\Xi \sim 10^{17}$ and the ray result applies, which predicts a lit fraction of
 order $(R_\mathrm{throat}/\ell_0)^2/2$, about $10^{-30}$ a metre from the centre,
-until the trapped modes tunnel in, and no shielding at all at the centre.
+until the trapped modes tunnel in, and no shielding at all at the centre. The
+other set of the paper, $`\tilde\Delta = 10^{-32}`$ m, has $\Xi \approx 3$ again.
 
 ## 5. An acoustic Van Den Broeck bubble
 
