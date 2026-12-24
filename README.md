@@ -601,11 +601,15 @@ calculation adds nothing to it.
 
 **Towards an acoustic pocket.** In a Bose–Einstein condensate the wave regime
 $\Xi \sim 1$ is natural, so the comb of the cavity is the laboratory signature
-to look for. Every ingredient exists separately: a 1D acoustic warp drive
-(Finazzi 2012), engineered spatial curvature in 2D condensates (Viermann et al.
-2022), acoustic throats (Vaidya and Kruczenski 2024), cavity resonances between
-horizons (black-hole lasers), and measured Hawking radiation (Steinhauer and
-collaborators); an acoustic pocket behind a throat was not found.
+to look for. Every ingredient exists separately: warped space-times for sound
+(Fischer and Visser 2003) and a 1D acoustic warp drive (Finazzi 2012),
+engineered spatial curvature in 2D condensates (Viermann et al. 2022), acoustic
+throats (Mateos and Sabín 2018; Vaidya and Kruczenski 2025), cavity resonances
+between horizons (black-hole lasers) and in the Hawking spectrum of a double
+barrier (Zapata et al. 2011), and measured Hawking radiation (Steinhauer and
+collaborators). To our knowledge, an acoustic pocket behind a throat has not been
+proposed. The resonances of a sound cavity are therefore not new; the slow
+filling near the edge is what belongs to the throat.
 
 How hard is it to see? A pocket of size $L$ holds about
 $`N \simeq L/\pi\xi_\mathrm{in}`$ resonances below the Bogoliubov cutoff, with
@@ -770,8 +774,10 @@ experiments give:
 on a throat of $`45.9\,\xi`$, where the pocket without one would have $`80\,\xi`$. The
 fit is already as good as any method can be, which is why there is no machine
 learning here: neural inference earns its place when the likelihood cannot be
-written or the model is slow, and neither is true. What the fit does need is a
-grid of starting points, since every way of matching the resonances is a
+written or the model is slow, and neither is true. Solidoro, Völkel and
+Weinfurtner (2026) use it for the noisy spectra of analogue black holes, where
+they take the likelihood as intractable; here the waves are linear and the source
+Gaussian with known noise, so it can be written. What the fit does need is a grid of starting points, since every way of matching the resonances is a
 minimum.
 
 The model of the edge matters more than the noise. Its shape is not known in
@@ -1016,6 +1022,8 @@ acoustic pocket a horizon, is in **[ROADMAP.md](ROADMAP.md)**.
 - S. Finazzi, S. Liberati & C. Barceló, Phys. Rev. D **79**, 124017 (2009)
 - W. A. Hiscock, *Quantum effects in the Alcubierre warp drive spacetime*,
   Class. Quantum Grav. **14**, L183 (1997)
+- U. R. Fischer & M. Visser, *Warped space-time for phonons moving in a perfect
+  nonrelativistic fluid*, Europhys. Lett. **62**, 1 (2003)
 - S. Finazzi, *Analogue gravitational phenomena in Bose–Einstein condensates*,
   PhD thesis, SISSA (2012), arXiv:1208.4729
 - J. R. Muñoz de Nova, K. Golubkov, V. I. Kolobov & J. Steinhauer,
@@ -1023,6 +1031,8 @@ acoustic pocket a horizon, is in **[ROADMAP.md](ROADMAP.md)**.
   black hole*, Nature **569**, 688 (2019)
 - C. Viermann et al., *Quantum field simulator for dynamics in curved
   spacetime*, Nature **611**, 260 (2022)
+- I. Zapata, M. Albert, R. Parentani & F. Sols, *Resonant Hawking radiation in
+  Bose–Einstein condensates*, New J. Phys. **13**, 063048 (2011)
 - C. Mayoral, A. Fabbri & M. Rinaldi, *Step-like discontinuities in
   Bose–Einstein condensates and Hawking radiation: dispersion effects*,
   Phys. Rev. D **83**, 124047 (2011)
@@ -1030,8 +1040,13 @@ acoustic pocket a horizon, is in **[ROADMAP.md](ROADMAP.md)**.
   of analog gravity systems*, Phys. Rev. D **108**, 124053 (2023), and *II:
   Rotation and energy-dependent boundary conditions*, Phys. Rev. D **110**,
   064084 (2024)
+- L. Solidoro, S. H. Völkel & S. Weinfurtner, *Spectroscopy of analogue black
+  holes using simulation-based inference*, arXiv:2604.12800 (2026)
+- J. Mateos & C. Sabín, *Quantum simulation of traversable wormhole spacetimes in
+  a Bose–Einstein condensate*, Phys. Rev. D **97**, 044045 (2018)
 - S. Vaidya & M. Kruczenski, *Acoustic black holes, white holes, and wormholes
-  in Bose–Einstein condensates in two dimensions*, arXiv:2412.02727 (2024)
+  in Bose–Einstein condensates in two dimensions*, Phys. Rev. A **111**, 043309
+  (2025)
 - R. F. Rosato, S. Biswas & S. Chakraborty, *Greybody factors, reflectionless
   scattering modes, and echoes of ultracompact horizonless objects*,
   arXiv:2501.16433 (2025)
